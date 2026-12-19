@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WAISUUU CHAT</title>
+<!--
+=====================  FIREBASE RULES TO PASTE IN CONSOLE  =====================
+Console > Authentication > Sign-in method: enable "Anonymous".
+
+Realtime Database > Rules:
+{
+ "rules": {
+  "presence": { ".read": "auth!=null",
+    "$u": { ".write": "auth!=null && auth.uid===$u", ".validate": "newData.isBoolean()" } },
+  "matchmaking": {
+    "slot": { ".read": "auth!=null", ".write": "auth!=null",
+      ".validate": "newData.val()===null || (newData.child('uid').val()===auth.uid && newData.child('ts').isNumber())" },
+    "matches": { "$u": { ".read": "auth!=null && auth.uid===$u",
+      ".write": "auth!=null && (!data.exists() || auth.uid===$u)",
+      ".validate": "newData.val()===null || newData.isString()" } }
+  },
+  "activeChats": { "$c": {
+    ".read": "auth!=null && data.child('members').child(auth.uid).exists()",
+    ".write": "auth!=null && ((!data.exists() && newData.child('members').child(auth.uid).exists()) || data.child('members').child(auth.uid).exists())",
+    "ended": { ".validate": "newData.isString()" } } },
+  "messages": { "$c": {
+    ".read": "auth!=null && root.child('activeChats/'+$c+'/members/'+auth.uid).exists()",
+    ".write": "auth!=null && root.child('activeChats/'+$c+'/members/'+auth.uid).exists() && root.child('activeChats/'+$c+'/ended').exists()",
+    "$m": {
+      ".write": "auth!=null && root.child('activeChats/'+$c+'/members/'+auth.uid).exists() && ((!data.exists() && newData.child('from').val()===auth.uid) || data.child('from').val()===auth.uid)",
+      ".validate": "newData.val()===null || (newData.child('from').isString() && newData.child('ts').isNumber() && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length<=1000)))",
+      "hiddenFor": { "$u": { ".write": "auth!=null && auth.uid===$u && root.child('activeChats/'+$c+'/members/'+auth.uid).exists()", ".validate": "newData.isBoolean()" } }
+    } } },
+  "userSessions": { "$u": { ".read": "auth!=null && auth.uid===$u", ".write": "auth!=null && auth.uid===$u" } }
+ }
+}
+
+Storage > Rules (Storage rules cannot read the Realtime Database, so access is limited to signed-in users,
+audio files under 3 MB, and unguessable paths that only chat participants ever receive):
+rules_version = '2';
+service firebase.storage { match /b/{b}/o {
+  match /voice/{cid}/{file} {
+    allow read: if request.auth != null;
+    allow create: if request.auth != null && request.resource.size < 3*1024*1024
+                  && request.resource.contentType.matches('audio/.*') && file.matches('.*_' + request.auth.uid + '\\..*');
+  } } }
+Note: messages/$c/.write needs the chat to be "ended" so rooms can only be bulk-deleted after a chat is over.
+================================================================================
+-->
+<style>
+:root{--cream:#F5F0E6;--olive:#68734A;--olive-l:#A5AD83;--off:#FAF9F5;--ink:#2C3320;--mute:#6f755d;--line:#e1dccd;--sh:0 6px 22px rgba(70,80,45,.10);--r:18px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:var(--off);border-bottom:1px solid var(--line);flex:none}
+.logo{font-weight:800;letter-spacing:.04em;font-size:17px;color:var(--olive);display:flex;align-items:center;gap:8px}
+.logo i{width:26px;height:26px;border-radius:9px 9px 9px 3px;background:var(--olive);display:inline-block}
+.sp{flex:1}
+.pill{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);background:var(--cream);padding:5px 11px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--olive-l);transition:.3s}
+.dot.ok{background:var(--olive);box-shadow:0 0 0 3px rgba(104,115,74,.2)}
+.btn{background:var(--olive);color:var(--off);padding:9px 18px;border-radius:99px;font-weight:600;transition:.2s;box-shadow:var(--sh)}
+.btn:hover{transform:translateY(-1px);background:#5b6540}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.ghost{background:var(--off);color:var(--olive);border:1px solid var(--olive-l);box-shadow:none}
+.btn.sm{padding:6px 13px;font-size:13px}
+main{flex:1;position:relative;min-height:0}
+.view{position:absolute;inset:0;display:none;flex-direction:column;animation:in .35s ease}
+.view.on{display:flex}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.center{align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
+.center h1{font-size:clamp(28px,6vw,44px);line-height:1.1;letter-spacing:-.02em;color:var(--olive)}
+.center p{color:var(--mute);max-width:420px}
+.center .btn{font-size:16px;padding:13px 30px;margin-top:6px}
+.radar{width:96px;height:96px;position:relative;margin-bottom:6px}
+.radar span{position:absolute;inset:0;border-radius:50%;border:2px solid var(--olive);animation:ping 2.2s infinite;opacity:0}
+.radar span:nth-child(2){animation-delay:.7s}.radar span:nth-child(3){animation-delay:1.4s}
+.radar b{position:absolute;inset:36px;border-radius:50%;background:var(--olive)}
+@keyframes ping{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.15);opacity:0}}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--off);border-bottom:1px solid var(--line);flex:none}
+.bar .t{font-weight:600}.bar .s{font-size:12px;color:var(--mute)}
+#list{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:280px}
+.msg{max-width:min(82%,520px);display:flex;flex-direction:column;animation:pop .22s ease}
+.msg.me{align-self:flex-end;align-items:flex-end}.msg.them{align-self:flex-start}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(6px)}}
+.bub{padding:9px 13px;border-radius:var(--r);box-shadow:var(--sh);word-break:break-word;white-space:pre-wrap;border:1px solid var(--line)}
+.me .bub{background:var(--olive);color:var(--off);border-color:var(--olive);border-bottom-right-radius:5px}
+.them .bub{background:var(--off);border-bottom-left-radius:5px}
+.bub.del{font-style:italic;opacity:.7}
+.quote{font-size:12.5px;padding:5px 9px;margin-bottom:6px;border-left:3px solid var(--olive-l);background:rgba(165,173,131,.22);border-radius:8px;cursor:pointer;white-space:normal;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.me .quote{background:rgba(250,249,245,.18);border-color:var(--olive-l)}
+.meta{font-size:11px;color:var(--mute);margin:2px 6px;display:flex;gap:8px;align-items:center}
+.acts{display:flex;gap:2px;opacity:0;transition:.15s;height:0;overflow:hidden}
+.msg:hover .acts,.msg:focus-within .acts{opacity:1;height:auto}
+@media (hover:none){.acts{opacity:1;height:auto}}
+.acts button{font-size:11px;color:var(--olive);padding:1px 6px;border-radius:6px}.acts button:hover{background:var(--off)}
+.flash .bub{animation:fl 1.2s}@keyframes fl{30%{box-shadow:0 0 0 4px var(--olive-l)}}
+.edit textarea{width:100%;min-width:220px;border:1px solid var(--olive-l);border-radius:12px;padding:8px;font:inherit;resize:none;background:var(--off);color:var(--ink)}
+.edit div{display:flex;gap:6px;margin-top:6px;justify-content:flex-end}
+.player{display:flex;align-items:center;gap:10px;min-width:210px;white-space:normal}
+.player button{width:34px;height:34px;border-radius:50%;background:var(--olive);color:var(--off);flex:none}
+.me .player button{background:var(--off);color:var(--olive)}
+.player input{flex:1;accent-color:var(--olive-l);min-width:0}.player small{font-size:12px;min-width:34px}
+.notice{align-self:center;font-size:12.5px;background:var(--off);border:1px solid var(--line);color:var(--mute);padding:5px 14px;border-radius:99px;margin:6px 0;text-align:center}
+.comp{flex:none;background:var(--off);border-top:1px solid var(--line);padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#rp{display:none;align-items:center;gap:8px;padding:6px 10px;margin-bottom:8px;border-left:3px solid var(--olive);background:var(--cream);border-radius:10px;font-size:13px}
+#rp.on{display:flex}#rp span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:flex-end}
+#ta{flex:1;resize:none;max-height:120px;border:1px solid var(--line);background:var(--cream);border-radius:22px;padding:10px 16px;font:inherit;color:var(--ink);transition:.2s}
+#ta:focus{outline:none;border-color:var(--olive);background:#fff}
+.ib{width:42px;height:42px;border-radius:50%;flex:none;background:var(--cream);color:var(--olive);border:1px solid var(--line);display:grid;place-items:center;transition:.2s}
+.ib:hover{background:var(--olive-l);color:var(--off)}
+.ib.go{background:var(--olive);color:var(--off);border-color:var(--olive)}
+.ib.busy{animation:sp 1s linear infinite;opacity:.6}@keyframes sp{to{transform:rotate(360deg)}}
+.ib:disabled,#ta:disabled{opacity:.5;cursor:default}
+#rec{display:none;align-items:center;gap:12px}#rec.on{display:flex}
+#rec .rd{width:10px;height:10px;border-radius:50%;background:#B3402E;animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
+#rec .sp{font-variant-numeric:tabular-nums}
+#toasts{position:fixed;top:64px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50;width:min(92vw,380px);pointer-events:none}
+.toast{background:var(--ink);color:var(--off);padding:10px 16px;border-radius:14px;box-shadow:var(--sh);font-size:14px;animation:in .25s}
+.toast.err{background:#8a3a2b}.toast.ok{background:var(--olive)}
+#modal{position:fixed;inset:0;background:rgba(44,51,32,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:40}
+#modal.on{display:flex}
+.card{background:var(--off);border-radius:22px;padding:22px;width:min(100%,360px);box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .2s}
+.card h3{margin-bottom:6px}.card p{color:var(--mute);font-size:14px;margin-bottom:16px}
+.card .btn{display:block;width:100%;margin-top:8px;text-align:center}
+.card .danger{background:#8a3a2b}
+@media (max-width:520px){.logo span{display:none}header{gap:8px;padding-left:12px;padding-right:12px}.msg{max-width:90%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i></i><span>WAISUUU CHAT</span></div>
+  <div class="sp"></div>
+  <div class="pill" title="People online now"><b id="online">–</b>&nbsp;online</div>
+  <div class="pill"><span class="dot" id="dot"></span><span id="cstat">Connecting</span></div>
+  <button class="btn sm" id="hNew" disabled>New Chat</button>
+</header>
+<main>
+  <section class="view center on" id="v-welcome">
+    <h1>Talk to someone new.<br>No sign-up, no names.</h1>
+    <p>You will be matched with a random person who is online right now. Your session is temporary and disappears when you leave.</p>
+    <button class="btn" id="start" disabled>Start Random Chat</button>
+  </section>
+  <section class="view center" id="v-search">
+    <div class="radar"><span></span><span></span><span></span><b></b></div>
+    <h1 style="font-size:26px">Looking for someone…</h1>
+    <p id="sTxt">This usually takes a few seconds.</p>
+    <button class="btn ghost" id="cancelS">Cancel</button>
+  </section>
+  <section class="view" id="v-chat">
+    <div class="bar">
+      <div><div class="t">Anonymous stranger</div><div class="s" id="pstat">Connected</div></div>
+      <div class="sp"></div>
+      <button class="btn ghost sm" id="find">Find another person</button>
+      <button class="btn ghost sm" id="endB">End chat</button>
+    </div>
+    <div id="list"><div class="empty" id="emptyS">Say hello. Messages here are only visible to the two of you.</div></div>
+    <div class="comp">
+      <div id="rp"><span id="rpT"></span><button id="rpX" aria-label="Cancel reply">✕</button></div>
+      <div class="row" id="norm">
+        <button class="ib" id="mic" aria-label="Record voice message"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <textarea id="ta" rows="1" maxlength="1000" placeholder="Write a message" aria-label="Message"></textarea>
+        <button class="ib go" id="send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l18-8L3 4v6l11 2-11 2z"/></svg></button>
+      </div>
+      <div id="rec">
+        <button class="ib" id="recX" aria-label="Cancel recording">✕</button>
+        <span class="rd"></span><span id="recT">0:00</span><span class="sp"></span>
+        <button class="ib go" id="recS" aria-label="Send voice message"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l18-8L3 4v6l11 2-11 2z"/></svg></button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toasts"></div>
+<div id="modal"><div class="card" id="mc"></div></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,set,get,update,remove,push,onValue,onChildAdded,onChildChanged,onDisconnect,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {getStorage,ref as sref,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const firebaseConfig={apiKey:"AIzaSyCXLAfJldSGWOMGJoPTR4dmm4v2f39XOHs",authDomain:"waisuuu.firebaseapp.com",databaseURL:"https://waisuuu-default-rtdb.firebaseio.com",projectId:"waisuuu",storageBucket:"waisuuu.firebasestorage.app",messagingSenderId:"698109897300",appId:"1:698109897300:web:1107e64ec41fd3746f1bc1",measurementId:"G-T886G4K0B9"};
+
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fmt=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+
+let app,auth,db,storage,me=null,connected=false;
+let cid=null,partner=null,ended=false,sending=false,replyTo=null,busy=false;
+let chatUnsubs=[],searchUnsubs=[],hb=null,searchTimer=null,goneTimer=null,partnerGone=false;
+const msgs=new Map();
+
+function toast(t,k=""){const d=el("div","toast "+k,t);$("toasts").appendChild(d);setTimeout(()=>d.remove(),3800)}
+function show(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v))}
+function setStatus(t,ok){$("cstat").textContent=t;$("dot").classList.toggle("ok",!!ok)}
+function ready(on){["start","hNew"].forEach(i=>$(i).disabled=!on)}
+
+/* ---------- Boot ---------- */
+try{
+  app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);storage=getStorage(app);
+}catch(e){console.error(e);setStatus("Setup error");toast("Could not start Firebase. Please reload the page.","err")}
+
+if(auth){
+  onAuthStateChanged(auth,async u=>{
+    if(!u)return;
+    me=u.uid;
+    onValue(ref(db,".info/connected"),s=>{
+      connected=!!s.val();
+      if(connected){
+        const p=ref(db,"presence/"+me);
+        onDisconnect(p).remove().then(()=>set(p,true)).catch(console.error);
+        setStatus("Connected",true);ready(!busy&&!cid);
+      }else{setStatus("Reconnecting…");}
+    });
+    onValue(ref(db,"presence"),s=>{$("online").textContent=s.size},()=>{$("online").textContent="–"});
+    set(ref(db,"userSessions/"+me),{startedAt:serverTimestamp()}).catch(()=>{});
+    onDisconnect(ref(db,"userSessions/"+me)).remove().catch(()=>{});
+    remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
+    resume();
+  });
+  signInAnonymously(auth).catch(e=>{console.error(e);setStatus("Offline");toast("Could not create an anonymous session. Enable Anonymous sign-in in Firebase Authentication.","err")});
+}
+
+async function resume(){
+  const saved=sessionStorage.getItem("wcid");if(!saved)return;
+  try{
+    const s=await get(ref(db,"activeChats/"+saved));
+    if(s.exists()&&!s.val().ended&&s.val().members&&s.val().members[me])enter(saved,true);
+    else sessionStorage.removeItem("wcid");
+  }catch{sessionStorage.removeItem("wcid")}
+}
+
+/* ---------- Matchmaking ---------- */
+const slotRef=()=>ref(db,"matchmaking/slot");
+async function startSearch(){
+  if(busy||!me||!connected)return toast("Still connecting. Try again in a moment.","err");
+  busy=true;ready(false);
+  try{
+    await leaveChat();
+    show("search");$("sTxt").textContent="This usually takes a few seconds.";
+    await remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
+    searchUnsubs.push(onValue(ref(db,"matchmaking/matches/"+me),s=>{if(s.exists()&&busy)enter(s.val())}));
+    await attempt();
+    hb=setInterval(attempt,8000);
+    const t0=Date.now();
+    searchTimer=setInterval(()=>{
+      const s=(Date.now()-t0)/1000;
+      if(s>90){stopSearch();show("welcome");ready(true);toast("No one is available right now. Try again in a moment.","err")}
+      else if(s>30)$("sTxt").textContent="Still searching. Hang tight, we keep retrying."
+    },2000);
+  }catch(e){console.error(e);stopSearch();show("welcome");ready(true);toast("Search failed: "+(e.code||e.message),"err")}
+}
+async function attempt(){
+  if(!busy||cid)return;
+  let other=null;
+  const r=await runTransaction(slotRef(),cur=>{
+    other=null;
+    if(cur&&cur.uid&&cur.uid!==me&&Date.now()-cur.ts<25000){other=cur.uid;return null}   // claim waiting person
+    return {uid:me,ts:Date.now()};                                                          // or wait in the slot
+  },{applyLocally:false});
+  if(!busy||cid)return;
+  if(r.committed&&other){
+    const id=push(ref(db,"activeChats")).key;
+    await set(ref(db,"activeChats/"+id),{members:{[me]:true,[other]:true},createdAt:serverTimestamp()});
+    await set(ref(db,"matchmaking/matches/"+other),id);
+    enter(id);
+  }else if(r.committed){
+    onDisconnect(slotRef()).remove().catch(()=>{});
+  }
+}
+function stopSearch(){
+  busy=false;clearInterval(hb);clearInterval(searchTimer);
+  searchUnsubs.forEach(u=>u());searchUnsubs=[];
+  if(db&&me){
+    onDisconnect(slotRef()).cancel().catch(()=>{});
+    runTransaction(slotRef(),c=>c&&c.uid===me?null:c).catch(()=>{});
+    remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
+  }
+}
+
+/* ---------- Chat room ---------- */
+async function enter(id,resumed){
+  stopSearch();busy=false;
+  cid=id;ended=false;partnerGone=false;msgs.clear();
+  sessionStorage.setItem("wcid",id);
+  $("list").innerHTML="";$("list").appendChild($("emptyS"));$("emptyS").style.display="";
+  setComposer(true);$("pstat").textContent="Connected";
+  try{
+    const s=await get(ref(db,"activeChats/"+id+"/members"));
+    partner=Object.keys(s.val()||{}).find(k=>k!==me)||null;
+  }catch(e){console.error(e)}
+  show("chat");
+  if(!resumed){notice("You are now connected with a stranger");toast("Connected successfully","ok")}
+  const mr=ref(db,"messages/"+id);
+  chatUnsubs.push(onChildAdded(mr,s=>addMsg(s.key,s.val()),err=>toast("Cannot read messages: "+err.code,"err")));
+  chatUnsubs.push(onChildChanged(mr,s=>addMsg(s.key,s.val())));
+  chatUnsubs.push(onValue(ref(db,"activeChats/"+id),s=>{
+    if(!s.exists()||s.val().ended)setEnded(s.exists()&&s.val().ended===me?"You ended this chat":"Your partner left the chat");
+  }));
+  if(partner)chatUnsubs.push(onValue(ref(db,"presence/"+partner),s=>{
+    clearTimeout(goneTimer);
+    if(s.val()){partnerGone=false;if(!ended)$("pstat").textContent="Connected"}
+    else goneTimer=setTimeout(()=>{partnerGone=true;if(!ended)setEnded("Your partner disconnected")},6000);
+  }));
+  $("ta").focus();
+}
+function setEnded(why){
+  if(ended)return;ended=true;
+  $("pstat").textContent="Chat ended";notice(why);toast(why);setComposer(false);cancelRec(true);
+}
+function setComposer(on){$("ta").disabled=!on;$("send").disabled=!on;$("mic").disabled=!on;$("ta").placeholder=on?"Write a message":"This chat has ended"}
+function teardown(){
+  chatUnsubs.forEach(u=>u());chatUnsubs=[];clearTimeout(goneTimer);
+  cid=null;partner=null;clearReply();cancelRec(true);msgs.clear();
+}
+async function leaveChat(){
+  if(!cid)return;
+  const c=cid,wasGone=partnerGone;
+  teardown();sessionStorage.removeItem("wcid");
+  try{
+    const er=ref(db,"activeChats/"+c+"/ended");
+    const s=await get(er);
+    if(!s.exists())await set(er,me);
+    if(s.exists()||wasGone){            // second one out cleans up the room
+      await remove(ref(db,"messages/"+c));
+      await remove(ref(db,"activeChats/"+c));
+    }
+  }catch(e){console.warn("cleanup",e.code||e)}
+}
+function notice(t){const n=el("div","notice",t);$("list").appendChild(n);scrollEnd()}
+const scrollEnd=()=>{const l=$("list");l.scrollTop=l.scrollHeight};
+
+/* ---------- Messages ---------- */
+function addMsg(id,m){
+  msgs.set(id,m);
+  $("emptyS").style.display="none";
+  let n=$("m-"+id);
+  if(m.hiddenFor&&m.hiddenFor[me]){if(n)n.remove();return}
+  const isNew=!n;
+  if(isNew){n=el("div","msg");n.id="m-"+id;$("list").appendChild(n)}
+  const mine=m.from===me;
+  n.className="msg "+(mine?"me":"them");n.dataset.id=id;n.innerHTML="";
+  const b=el("div","bub");
+  if(m.deleted){b.classList.add("del");b.textContent=mine?"You deleted this message":"This message was deleted"}
+  else{
+    if(m.reply){const q=el("div","quote",m.reply.text);q.dataset.go=m.reply.id;b.appendChild(q)}
+    if(m.type==="voice")b.appendChild(player(m.audioUrl,m.dur||0));
+    else b.appendChild(document.createTextNode(m.text||""));
+  }
+  n.appendChild(b);
+  const meta=el("div","meta");
+  meta.appendChild(el("span","",fmt(m.ts)));
+  if(m.edited&&!m.deleted)meta.appendChild(el("span","","Edited"));
+  const a=el("div","acts");
+  const add=(act,label)=>{const x=el("button","",label);x.dataset.act=act;x.dataset.id=id;a.appendChild(x)};
+  if(!m.deleted)add("reply","Reply");
+  if(mine&&!m.deleted&&m.type!=="voice")add("edit","Edit");
+  add("del","Delete");
+  meta.appendChild(a);n.appendChild(meta);
+  if(isNew)scrollEnd();
+}
+function player(url,dur){
+  const w=el("div","player"),btn=el("button","","▶"),rg=document.createElement("input"),tm=el("small","",mmss(dur));
+  rg.type="range";rg.min=0;rg.max=1000;rg.value=0;
+  const au=new Audio();au.preload="none";au.src=url;
+  btn.onclick=()=>{
+    if(au.paused){document.querySelectorAll("audio").forEach(()=>{});au.play().catch(()=>toast("Could not play this audio","err"))}else au.pause();
+  };
+  au.onplay=()=>btn.textContent="❚❚";au.onpause=()=>btn.textContent="▶";
+  au.onended=()=>{btn.textContent="▶";rg.value=0;tm.textContent=mmss(dur)};
+  au.ontimeupdate=()=>{const d=dur||au.duration||1;rg.value=Math.min(1000,au.currentTime/d*1000);tm.textContent=mmss(au.currentTime)};
+  rg.oninput=()=>{const d=dur||au.duration||0;if(d)au.currentTime=rg.value/1000*d};
+  w.append(btn,rg,tm);return w;
+}
+async function sendText(){
+  if(sending||ended||!cid)return;
+  const ta=$("ta"),text=ta.value.trim();
+  if(!text)return;
+  if(!connected)return toast("You are offline. Message not sent.","err");
+  sending=true;$("send").classList.add("busy");
+  const m={from:me,type:"text",text,ts:serverTimestamp()};
+  if(replyTo)m.reply={id:replyTo.id,text:replyTo.text.slice(0,140)};
+  try{await set(push(ref(db,"messages/"+cid)),m);ta.value="";ta.style.height="";clearReply()}
+  catch(e){console.error(e);toast("Message failed to send: "+(e.code||e.message),"err")}
+  finally{sending=false;$("send").classList.remove("busy");ta.focus()}
+}
+function setReply(id){
+  const m=msgs.get(id);if(!m)return;
+  const t=m.type==="voice"?"🎤 Voice message":m.text;
+  replyTo={id,text:t};$("rpT").textContent="Replying to: "+t;$("rp").classList.add("on");$("ta").focus();
+}
+function clearReply(){replyTo=null;$("rp").classList.remove("on")}
+function startEdit(id){
+  const m=msgs.get(id),n=$("m-"+id);if(!m||!n)return;
+  const bub=n.querySelector(".bub");bub.innerHTML="";
+  const w=el("div","edit"),t=document.createElement("textarea");t.value=m.text;t.rows=2;t.maxLength=1000;
+  const d=el("div"),ok=el("button","btn sm","Save"),no=el("button","btn ghost sm","Cancel");
+  d.append(no,ok);w.append(t,d);bub.appendChild(w);t.focus();
+  no.onclick=()=>addMsg(id,m);
+  ok.onclick=async()=>{
+    const v=t.value.trim();if(!v)return toast("A message cannot be empty","err");
+    if(v===m.text)return addMsg(id,m);
+    ok.disabled=true;
+    try{await update(ref(db,"messages/"+cid+"/"+id),{text:v,edited:true})}
+    catch(e){toast("Edit failed: "+(e.code||e.message),"err");ok.disabled=false}
+  };
+}
+function confirmDelete(id){
+  const m=msgs.get(id);if(!m)return;
+  const mine=m.from===me&&!m.deleted,c=$("mc");c.innerHTML="";
+  c.append(el("h3","","Delete message?"),el("p","",mine?"Delete for me hides it only on your screen. Delete for everyone replaces it for both of you and cannot be undone.":"This hides the message only on your screen."));
+  const me1=el("button","btn ghost","Delete for me"),ev=el("button","btn danger","Delete for everyone"),cn=el("button","btn ghost","Cancel");
+  c.appendChild(me1);if(mine)c.appendChild(ev);c.appendChild(cn);
+  const close=()=>$("modal").classList.remove("on");
+  cn.onclick=close;
+  me1.onclick=async()=>{close();try{await set(ref(db,"messages/"+cid+"/"+id+"/hiddenFor/"+me),true)}catch(e){toast("Could not delete: "+(e.code||e.message),"err")}};
+  ev.onclick=async()=>{close();try{await update(ref(db,"messages/"+cid+"/"+id),{deleted:true,text:null,reply:null,audioUrl:null})}catch(e){toast("Could not delete: "+(e.code||e.message),"err")}};
+  $("modal").classList.add("on");cn.focus();
+}
+
+/* ---------- Voice ---------- */
+let mr=null,stream=null,chunks=[],recT0=0,recTick=null,recMime="";
+async function startRec(){
+  if(ended||mr)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder)return toast("Voice recording is not supported in this browser.","err");
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){return toast(e.name==="NotAllowedError"?"Microphone access was denied. Allow it in your browser settings.":"No microphone found or it is in use.","err")}
+  recMime=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+  try{mr=new MediaRecorder(stream,recMime?{mimeType:recMime}:undefined)}
+  catch(e){stream.getTracks().forEach(t=>t.stop());return toast("Could not start recording.","err")}
+  chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.start();
+  recT0=Date.now();$("norm").style.display="none";$("rec").classList.add("on");$("recT").textContent="0:00";
+  recTick=setInterval(()=>{const s=(Date.now()-recT0)/1000;$("recT").textContent=mmss(s);if(s>=120)finishRec(true)},250);
+}
+function endRecUI(){clearInterval(recTick);$("rec").classList.remove("on");$("norm").style.display=""}
+function cancelRec(silent){
+  if(!mr)return;const r=mr;mr=null;r.onstop=null;try{r.stop()}catch{}
+  stream&&stream.getTracks().forEach(t=>t.stop());endRecUI();chunks=[];
+}
+function finishRec(send){
+  if(!mr)return;const r=mr,dur=(Date.now()-recT0)/1000,c=cid;mr=null;endRecUI();
+  r.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop());
+    if(!send||!c||dur<0.6)return dur<0.6&&send?toast("Recording too short","err"):0;
+    const type=(r.mimeType||recMime||"audio/webm").split(";")[0],ext=type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm";
+    const blob=new Blob(chunks,{type});
+    if(blob.size>3*1024*1024)return toast("Recording is too large","err");
+    toast("Sending voice message…");
+    try{
+      const sr=sref(storage,`voice/${c}/${Date.now()}_${me}.${ext}`);
+      await uploadBytes(sr,blob,{contentType:type});
+      const url=await getDownloadURL(sr);
+      if(cid!==c||ended)return;
+      await set(push(ref(db,"messages/"+c)),{from:me,type:"voice",audioUrl:url,dur:Math.round(dur),ts:serverTimestamp()});
+    }catch(e){console.error(e);toast("Voice upload failed: "+(e.code||e.message),"err")}
+  };
+  try{r.stop()}catch{}
+}
+
+/* ---------- Events (bound once) ---------- */
+$("start").onclick=startSearch;
+$("hNew").onclick=startSearch;
+$("find").onclick=startSearch;
+$("cancelS").onclick=()=>{stopSearch();show("welcome");ready(connected)};
+$("endB").onclick=async()=>{
+  if(ended&&!cid)return;
+  await leaveChat();show("welcome");ready(connected);
+};
+$("send").onclick=sendText;
+$("ta").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendText()}});
+$("ta").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px"});
+$("rpX").onclick=clearReply;
+$("mic").onclick=startRec;
+$("recX").onclick=()=>cancelRec();
+$("recS").onclick=()=>finishRec(true);
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("modal").classList.remove("on")});
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");
+  if(b){const id=b.dataset.id;({reply:setReply,edit:startEdit,del:confirmDelete})[b.dataset.act](id);return}
+  const q=e.target.closest(".quote");
+  if(q){const t=$("m-"+q.dataset.go);if(t){t.scrollIntoView({behavior:"smooth",block:"center"});t.classList.remove("flash");void t.offsetWidth;t.classList.add("flash")}else toast("Original message is not available")}
+});
+window.addEventListener("offline",()=>{setStatus("Offline");toast("You are offline","err")});
+window.addEventListener("online",()=>toast("Back online","ok"));
+</script>
+</body>
+</html>
