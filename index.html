@@ -15,7 +15,10 @@ Realtime Database > Rules:
   "presence": { ".read": "auth!=null",
     "$u": { ".write": "auth!=null && auth.uid===$u", ".validate": "newData.isBoolean()" } },
   "config": { ".read": "auth!=null",
-    "owner": { ".write": "auth!=null && !data.exists() && newData.val()===auth.uid" } },
+    "owner": { ".write": "auth!=null && !data.exists() && newData.val()===auth.uid" },
+    "userCount": { ".write": "auth!=null && newData.isNumber() && (!data.exists() || newData.val()>data.val())" } },
+  "userNames": { ".read": "auth!=null", "$u": { ".write": "auth!=null && auth.uid===$u && !data.exists()",
+    ".validate": "newData.isString() && newData.val().length<=20 && (newData.val()!=='Ara CEO' || root.child('config/owner').val()===auth.uid)" } },
   "userStats": { "$u": { ".read": "auth!=null", ".write": "auth!=null && auth.uid===$u",
     "msgs": { ".validate": "newData.isNumber()" }, "mins": { ".validate": "newData.isNumber()" } } },
   "friends": { "$u": { ".read": "auth!=null && auth.uid===$u",
@@ -340,7 +343,7 @@ async function enter(id,resumed){
     const s=await get(ref(db,"activeChats/"+id+"/members"));
     partner=Object.keys(s.val()||{}).find(k=>k!==me)||null;
   }catch(e){console.error(e)}
-  $("pname").textContent="Stranger"+(partner?" "+tag(partner):"");$("pbadges").innerHTML="";sentTo=null;updAdd();if(partner)partnerBadges();
+  $("pname").textContent=partner?nameOf(partner):"Stranger";$("pbadges").innerHTML="";sentTo=null;updAdd();if(partner)partnerBadges();
   catchUp=true;setTimeout(()=>catchUp=false,1500);
   show("chat");
   if(!resumed){notice("You are now connected with a stranger");toast("Connected successfully","ok");ding("match")}
@@ -530,13 +533,33 @@ function bump(k){update(ref(db,"userStats/"+me),{[k]:increment(1)}).catch(()=>{}
 setInterval(()=>{if(cid&&!ended&&connected&&!document.hidden)bump("mins")},60000);
 function refreshMe(){
   const o=ownerUid===me,v=isVer(myStats),c=$("meChip");
-  c.hidden=!(o||v);c.innerHTML=(o?OWN:"")+(o||v?VSVG:"")+"<span>You</span>";
+  c.hidden=!myName&&!(o||v);c.textContent="";
+  c.appendChild(el("span","",myName||"You"));
+  c.insertAdjacentHTML("beforeend",(o?OWN:"")+(o||v?VSVG:""));
+}
+let myName="";const nameCache={};
+function nameOf(id){
+  if(nameCache[id])return nameCache[id];
+  if(!(id in nameCache)){nameCache[id]=null;get(ref(db,"userNames/"+id)).then(x=>{if(x.exists()){nameCache[id]=x.val();if(panelOpen)renderFriends();if(id===partner)$("pname").textContent=x.val()}}).catch(()=>{})}
+  return tag(id);
+}
+// 1st user (owner) is "Ara CEO"; everyone after gets User 2, User 3, User 4 ...
+async function ensureName(){
+  const nr=ref(db,"userNames/"+me),s=await get(nr);
+  if(s.exists())myName=s.val();
+  else{
+    let name="Ara CEO";
+    if(ownerUid!==me){const r=await runTransaction(ref(db,"config/userCount"),c=>(c||1)+1);name="User "+r.snapshot.val()}
+    await set(nr,name);myName=name;
+  }
+  nameCache[me]=myName;refreshMe();
 }
 async function partnerBadges(){
   const p=partner;
   try{
-    const [o,st]=await Promise.all([get(ref(db,"config/owner")),get(ref(db,"userStats/"+p))]);
+    const [o,st,nm]=await Promise.all([get(ref(db,"config/owner")),get(ref(db,"userStats/"+p)),get(ref(db,"userNames/"+p))]);
     if(p!==partner)return;
+    if(nm.exists()){nameCache[p]=nm.val();$("pname").textContent=nm.val()}
     const own=o.val()===p;
     $("pbadges").innerHTML=(own?OWN:"")+(own||isVer(st.val())?VSVG:"");
   }catch{}
@@ -545,7 +568,7 @@ function initSocial(){
   get(ref(db,"config/owner")).then(async s=>{
     if(s.exists())ownerUid=s.val();
     else{try{await set(ref(db,"config/owner"),me);ownerUid=me}catch{ownerUid=(await get(ref(db,"config/owner"))).val()}}
-    refreshMe();
+    refreshMe();await ensureName();
   }).catch(e=>console.warn("owner",e.code||e));
   onValue(ref(db,"userStats/"+me),s=>{myStats=s.val()||{};refreshMe()});
   onValue(ref(db,"friends/"+me),s=>{friendsMap=s.val()||{};updAdd();renderFriends()});
@@ -609,7 +632,7 @@ function renderFriends(){
   const sec=t=>m.appendChild(el("div","sec",t));
   const row=(id,sub,btns)=>{
     const r=el("div","frow"),l=el("div","fl");
-    l.append(el("span","dot"+(onlineSet.has(id)?" ok":"")),el("span","",tag(id)));
+    l.append(el("span","dot"+(onlineSet.has(id)?" ok":"")),el("span","",nameOf(id)));
     if(sub)l.appendChild(el("small","",sub));
     const b=el("div","fb");
     btns.forEach(([t,f,cls])=>{const x=el("button","btn sm"+(cls?" "+cls:""),t);x.onclick=f;b.appendChild(x)});
