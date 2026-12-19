@@ -143,6 +143,7 @@ main{flex:1;position:relative;min-height:0}
     <div class="radar"><span></span><span></span><span></span><b></b></div>
     <h1 style="font-size:26px">Looking for someone…</h1>
     <p id="sTxt">This usually takes a few seconds.</p>
+    <pre id="dbg" style="font:11px/1.4 monospace;color:#6f755d;background:#FAF9F5;border:1px solid #e1dccd;border-radius:10px;padding:8px 10px;max-width:92vw;width:420px;text-align:left;white-space:pre-wrap;max-height:130px;overflow:auto"></pre>
     <button class="btn ghost" id="cancelS">Cancel</button>
   </section>
   <section class="view" id="v-chat">
@@ -188,6 +189,8 @@ let cid=null,partner=null,ended=false,sending=false,replyTo=null,busy=false;
 let chatUnsubs=[],searchUnsubs=[],hb=null,searchTimer=null,goneTimer=null,partnerGone=false;
 const msgs=new Map();
 
+function dbg(t){const d=$("dbg");console.log("[waisuuu]",t);if(d)d.textContent=new Date().toLocaleTimeString()+" "+t+"\n"+d.textContent.slice(0,700)}
+window.addEventListener("unhandledrejection",e=>{const r=e.reason||{};dbg("ERROR "+(r.code||r.message||r))});
 function toast(t,k=""){const d=el("div","toast "+k,t);$("toasts").appendChild(d);setTimeout(()=>d.remove(),3800)}
 function show(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v))}
 function setStatus(t,ok){$("cstat").textContent=t;$("dot").classList.toggle("ok",!!ok)}
@@ -235,10 +238,10 @@ async function startSearch(){
   busy=true;ready(false);
   try{
     await leaveChat();
-    show("search");$("sTxt").textContent="This usually takes a few seconds.";
+    show("search");$("dbg").textContent="";dbg("build v3, me="+String(me).slice(0,6));$("sTxt").textContent="This usually takes a few seconds.";
     await remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
-    searchUnsubs.push(onValue(ref(db,"matchmaking/matches/"+me),s=>{if(s.exists()&&busy)enter(s.val())}));
-    searchUnsubs.push(onValue(slotRef(),sn=>{const v=sn.val();if(!v||v.uid!==me)attempt()}));  // instant reaction to slot changes
+    searchUnsubs.push(onValue(ref(db,"matchmaking/matches/"+me),s=>{if(s.exists()&&busy){dbg("matched, room "+String(s.val()).slice(0,6));enter(s.val())}},er=>dbg("ERROR matches: "+er.code)));
+    searchUnsubs.push(onValue(slotRef(),sn=>{const v=sn.val();dbg("queue: "+(v?(v.uid===me?"me waiting":"someone waiting"):"empty"));if(!v||v.uid!==me)attempt()},er=>dbg("ERROR queue: "+er.code)));  // instant reaction to slot changes
     attempt();
     hb=setInterval(attempt,4000);
     const t0=Date.now();
@@ -263,19 +266,20 @@ async function attempt(){
         return {uid:me,ts:Date.now()};                              // nobody waiting: wait in the slot
       },{applyLocally:false});
       if(!busy||cid)return;
+      dbg("transaction committed="+r.committed+" other="+(other?other.slice(0,6):"none"));
       if(r.committed&&other){
         const pr=await get(ref(db,"presence/"+other));
-        if(!pr.val())continue;                                      // ghost slot, try again right away
+        if(!pr.val()){dbg("partner offline, retrying");continue}                                      // ghost slot, try again right away
         const id=push(ref(db,"activeChats")).key;
         await set(ref(db,"activeChats/"+id),{members:{[me]:true,[other]:true},createdAt:serverTimestamp()});
         await set(ref(db,"matchmaking/matches/"+other),id);
-        enter(id);return;
+        dbg("room created "+id.slice(0,6));enter(id);return;
       }
       if(r.committed)onDisconnect(slotRef()).remove().catch(()=>{});
       return;
     }
   }catch(e){
-    console.error(e);
+    console.error(e);dbg("ERROR "+(e.code||e.message));
     if(e.code==="PERMISSION_DENIED"||/permission/i.test(e.message||"")){stopSearch();show("welcome");ready(true);toast("Database rules block matchmaking. Re-publish the Realtime Database rules.","err")}
     else toast("Matchmaking error: "+(e.code||e.message),"err");
   }finally{attempting=false}
