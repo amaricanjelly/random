@@ -160,7 +160,6 @@ header .ib{width:36px;height:36px;font-size:15px}
   <div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#68734A"/><path d="M9 11.5A4.5 4.5 0 0 1 13.5 7h11A4.5 4.5 0 0 1 29 11.5v6a4.5 4.5 0 0 1-4.5 4.5H17l-5 4v-4h-.5A4.5 4.5 0 0 1 9 17.5z" fill="#A5AD83"/><path d="M15 19.5a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H27v4.5l-5.2-4.5h-2.3A4.5 4.5 0 0 1 15 25.5z" fill="#FAF9F5"/><circle cx="20.5" cy="22.5" r="1.6" fill="#68734A"/><circle cx="24" cy="22.5" r="1.6" fill="#68734A"/><circle cx="27.5" cy="22.5" r="1.6" fill="#68734A"/></svg><span>RANDOM<em>ARA</em></span></div>
   <div class="sp"></div>
   <div class="pill" id="meChip" hidden></div>
-  <div class="pill" title="People online now"><b id="online">–</b>&nbsp;online</div>
   <div class="pill"><span class="dot" id="dot"></span><span id="cstat">Connecting</span></div>
   <button class="ib" id="sndB" aria-label="Toggle message sound" title="Message sound">🔔</button>
   <button class="ib" id="frB" aria-label="Friends" title="Friends"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.3c2 .7 3.2 2.6 3.2 5.2"/></svg><span class="cnt" id="frCnt" hidden>0</span></button>
@@ -251,7 +250,7 @@ if(auth){
         setStatus("Connected",true);ready(!busy&&!cid);
       }else{setStatus("Reconnecting…");}
     });
-    onValue(ref(db,"presence"),s=>{$("online").textContent=s.size;onlineSet=new Set(Object.keys(s.val()||{}));if(panelOpen)renderFriends()},()=>{$("online").textContent="–"});
+    onValue(ref(db,"presence"),s=>{onlineSet=new Set(Object.keys(s.val()||{}));if(panelOpen)renderFriends()},()=>{});
     set(ref(db,"userSessions/"+me),{startedAt:serverTimestamp()}).catch(()=>{});
     onDisconnect(ref(db,"userSessions/"+me)).remove().catch(()=>{});
     remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
