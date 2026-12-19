@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RANDOM ARA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2212%22%20fill%3D%22%2368734A%22/%3E%3Cpath%20d%3D%22M9%2011.5A4.5%204.5%200%200%201%2013.5%207h11A4.5%204.5%200%200%201%2029%2011.5v6a4.5%204.5%200%200%201-4.5%204.5H17l-5%204v-4h-.5A4.5%204.5%200%200%201%209%2017.5z%22%20fill%3D%22%23A5AD83%22/%3E%3Cpath%20d%3D%22M15%2019.5a4.5%204.5%200%200%201%204.5-4.5h8a4.5%204.5%200%200%201%204.5%204.5v6a4.5%204.5%200%200%201-4.5%204.5H27v4.5l-5.2-4.5h-2.3A4.5%204.5%200%200%201%2015%2025.5z%22%20fill%3D%22%23FAF9F5%22/%3E%3Ccircle%20cx%3D%2220.5%22%20cy%3D%2222.5%22%20r%3D%221.6%22%20fill%3D%22%2368734A%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2222.5%22%20r%3D%221.6%22%20fill%3D%22%2368734A%22/%3E%3Ccircle%20cx%3D%2227.5%22%20cy%3D%2222.5%22%20r%3D%221.6%22%20fill%3D%22%2368734A%22/%3E%3C/svg%3E">
 <!--
 =====================  FIREBASE RULES TO PASTE IN CONSOLE  =====================
 Console > Authentication > Sign-in method: enable "Anonymous".
@@ -13,6 +14,17 @@ Realtime Database > Rules:
  "rules": {
   "presence": { ".read": "auth!=null",
     "$u": { ".write": "auth!=null && auth.uid===$u", ".validate": "newData.isBoolean()" } },
+  "config": { ".read": "auth!=null",
+    "owner": { ".write": "auth!=null && !data.exists() && newData.val()===auth.uid" } },
+  "userStats": { "$u": { ".read": "auth!=null", ".write": "auth!=null && auth.uid===$u",
+    "msgs": { ".validate": "newData.isNumber()" }, "mins": { ".validate": "newData.isNumber()" } } },
+  "friends": { "$u": { ".read": "auth!=null && auth.uid===$u",
+    "$f": { ".write": "auth!=null && (auth.uid===$u || (auth.uid===$f && (newData.val()===null || root.child('friendReqs/'+$f+'/'+$u).exists())))",
+      ".validate": "newData.val()===null || newData.val()===true" } } },
+  "friendReqs": { "$t": { ".read": "auth!=null && auth.uid===$t",
+    "$f": { ".write": "auth!=null && (auth.uid===$f || auth.uid===$t)" } } },
+  "invites": { "$t": { ".read": "auth!=null && auth.uid===$t",
+    "$f": { ".write": "auth!=null && (auth.uid===$f || auth.uid===$t)", ".validate": "newData.val()===null || newData.isString()" } } },
   "matchmaking": {
     "slot": { ".read": "auth!=null", ".write": "auth!=null",
       ".validate": "newData.val()===null || (newData.child('uid').val()===auth.uid && newData.child('ts').isNumber())" },
@@ -122,15 +134,33 @@ main{flex:1;position:relative;min-height:0}
 .card .btn{display:block;width:100%;margin-top:8px;text-align:center}
 .card .danger{background:#8a3a2b}
 @media (max-width:520px){.logo span{display:none}header{gap:8px;padding-left:12px;padding-right:12px}.msg{max-width:90%}}
+[hidden]{display:none!important}
+.logo em{font-style:normal;color:var(--olive-l);font-weight:700;margin-left:6px}
+header .ib{width:36px;height:36px;font-size:15px}
+#frB{position:relative}
+.cnt{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:var(--off);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.vb{width:17px;height:17px;flex:none}
+.ob{display:inline-flex;align-items:center;gap:3px;background:var(--ink);color:var(--off);font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;letter-spacing:.02em}
+.bar{flex-wrap:wrap}.bar .t{display:flex;align-items:center;gap:6px}
+#meChip{gap:6px;padding:3px 10px}
+.card{max-height:86vh;overflow:auto}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fl{display:flex;align-items:center;gap:8px;font-weight:600}.fl small{color:var(--mute);font-weight:400}
+.fb{display:flex;gap:6px}.card .fb .btn{display:inline-block;width:auto;margin:0}
+.sec{font-size:12px;color:var(--mute);margin:14px 0 2px;font-weight:600}
+@media (max-width:520px){#cstat{display:none}.bar .btn.sm{padding:6px 10px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><i></i><span>RANDOM ARA</span></div>
+  <div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#68734A"/><path d="M9 11.5A4.5 4.5 0 0 1 13.5 7h11A4.5 4.5 0 0 1 29 11.5v6a4.5 4.5 0 0 1-4.5 4.5H17l-5 4v-4h-.5A4.5 4.5 0 0 1 9 17.5z" fill="#A5AD83"/><path d="M15 19.5a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H27v4.5l-5.2-4.5h-2.3A4.5 4.5 0 0 1 15 25.5z" fill="#FAF9F5"/><circle cx="20.5" cy="22.5" r="1.6" fill="#68734A"/><circle cx="24" cy="22.5" r="1.6" fill="#68734A"/><circle cx="27.5" cy="22.5" r="1.6" fill="#68734A"/></svg><span>RANDOM<em>ARA</em></span></div>
   <div class="sp"></div>
+  <div class="pill" id="meChip" hidden></div>
   <div class="pill" title="People online now"><b id="online">–</b>&nbsp;online</div>
   <div class="pill"><span class="dot" id="dot"></span><span id="cstat">Connecting</span></div>
+  <button class="ib" id="sndB" aria-label="Toggle message sound" title="Message sound">🔔</button>
+  <button class="ib" id="frB" aria-label="Friends" title="Friends"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.3c2 .7 3.2 2.6 3.2 5.2"/></svg><span class="cnt" id="frCnt" hidden>0</span></button>
   <button class="btn sm" id="hNew" disabled>New Chat</button>
 </header>
 <main>
@@ -143,14 +173,15 @@ main{flex:1;position:relative;min-height:0}
     <div class="radar"><span></span><span></span><span></span><b></b></div>
     <h1 style="font-size:26px">Looking for someone…</h1>
     <p id="sTxt">This usually takes a few seconds.</p>
-    <pre id="dbg" style="font:11px/1.4 monospace;color:#6f755d;background:#FAF9F5;border:1px solid #e1dccd;border-radius:10px;padding:8px 10px;max-width:92vw;width:420px;text-align:left;white-space:pre-wrap;max-height:130px;overflow:auto"></pre>
+    <pre id="dbg" style="display:none;font:11px/1.4 monospace;color:#6f755d;background:#FAF9F5;border:1px solid #e1dccd;border-radius:10px;padding:8px 10px;max-width:92vw;width:420px;text-align:left;white-space:pre-wrap;max-height:130px;overflow:auto"></pre>
     <button class="btn ghost" id="cancelS">Cancel</button>
   </section>
   <section class="view" id="v-chat">
     <div class="bar">
-      <div><div class="t">Anonymous stranger</div><div class="s" id="pstat">Connected</div></div>
+      <div><div class="t"><span id="pname">Stranger</span><span id="pbadges"></span></div><div class="s" id="pstat">Connected</div></div>
       <div class="sp"></div>
-      <button class="btn ghost sm" id="find">Find another person</button>
+      <button class="btn ghost sm" id="addF" hidden>Add friend</button>
+      <button class="btn ghost sm" id="find">Find another</button>
       <button class="btn ghost sm" id="endB">End chat</button>
     </div>
     <div id="list"><div class="empty" id="emptyS">Say hello. Messages here are only visible to the two of you.</div></div>
@@ -175,12 +206,13 @@ main{flex:1;position:relative;min-height:0}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getDatabase,ref,set,get,update,remove,push,onValue,onChildAdded,onChildChanged,onDisconnect,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {getDatabase,ref,set,get,update,remove,push,increment,onValue,onChildAdded,onChildChanged,onDisconnect,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig={apiKey:"AIzaSyCXLAfJldSGWOMGJoPTR4dmm4v2f39XOHs",authDomain:"waisuuu.firebaseapp.com",databaseURL:"https://waisuuu-default-rtdb.firebaseio.com",projectId:"waisuuu",storageBucket:"waisuuu.firebasestorage.app",messagingSenderId:"698109897300",appId:"1:698109897300:web:1107e64ec41fd3746f1bc1",measurementId:"G-T886G4K0B9"};
 
 const $=id=>document.getElementById(id);
 const EMPTY=document.getElementById("emptyS");
+if(location.hash==="#debug")document.getElementById("dbg").style.display="block";
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const fmt=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -189,6 +221,7 @@ let app,auth,db,storage,me=null,connected=false;
 let cid=null,partner=null,ended=false,sending=false,replyTo=null,busy=false;
 let chatUnsubs=[],searchUnsubs=[],hb=null,searchTimer=null,goneTimer=null,partnerGone=false;
 const msgs=new Map();
+let ownerUid=null,myStats={},friendsMap={},onlineSet=new Set(),reqs={},invites={},sentTo=null,catchUp=false,soundOn=true,panelOpen=false,homing=false,actx=null;
 
 function dbg(t){const d=$("dbg");console.log("[waisuuu]",t);if(d)d.textContent=new Date().toLocaleTimeString()+" "+t+"\n"+d.textContent.slice(0,700)}
 window.addEventListener("unhandledrejection",e=>{const r=e.reason||{};dbg("ERROR "+(r.code||r.message||r))});
@@ -206,6 +239,7 @@ if(auth){
   onAuthStateChanged(auth,async u=>{
     if(!u)return;
     me=u.uid;
+    initSocial();
     onValue(ref(db,".info/connected"),s=>{
       connected=!!s.val();
       if(connected){
@@ -214,7 +248,7 @@ if(auth){
         setStatus("Connected",true);ready(!busy&&!cid);
       }else{setStatus("Reconnecting…");}
     });
-    onValue(ref(db,"presence"),s=>{$("online").textContent=s.size},()=>{$("online").textContent="–"});
+    onValue(ref(db,"presence"),s=>{$("online").textContent=s.size;onlineSet=new Set(Object.keys(s.val()||{}));if(panelOpen)renderFriends()},()=>{$("online").textContent="–"});
     set(ref(db,"userSessions/"+me),{startedAt:serverTimestamp()}).catch(()=>{});
     onDisconnect(ref(db,"userSessions/"+me)).remove().catch(()=>{});
     remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
@@ -239,7 +273,7 @@ async function startSearch(){
   busy=true;ready(false);
   try{
     await leaveChat();
-    show("search");$("dbg").textContent="";dbg("build v4, me="+String(me).slice(0,6));$("sTxt").textContent="This usually takes a few seconds.";
+    show("search");$("dbg").textContent="";dbg("build v5, me="+String(me).slice(0,6));$("sTxt").textContent="This usually takes a few seconds.";
     await remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
     searchUnsubs.push(onValue(ref(db,"matchmaking/matches/"+me),s=>{if(s.exists()&&busy){dbg("matched, room "+String(s.val()).slice(0,6));enter(s.val())}},er=>dbg("ERROR matches: "+er.code)));
     searchUnsubs.push(onValue(slotRef(),sn=>{const v=sn.val();dbg("queue: "+(v?(v.uid===me?"me waiting":"someone waiting"):"empty"));if(!v||v.uid!==me)attempt()},er=>dbg("ERROR queue: "+er.code)));  // instant reaction to slot changes
@@ -306,18 +340,20 @@ async function enter(id,resumed){
     const s=await get(ref(db,"activeChats/"+id+"/members"));
     partner=Object.keys(s.val()||{}).find(k=>k!==me)||null;
   }catch(e){console.error(e)}
+  $("pname").textContent="Stranger"+(partner?" "+tag(partner):"");$("pbadges").innerHTML="";sentTo=null;updAdd();if(partner)partnerBadges();
+  catchUp=true;setTimeout(()=>catchUp=false,1500);
   show("chat");
-  if(!resumed){notice("You are now connected with a stranger");toast("Connected successfully","ok")}
+  if(!resumed){notice("You are now connected with a stranger");toast("Connected successfully","ok");ding("match")}
   const mr=ref(db,"messages/"+id);
   chatUnsubs.push(onChildAdded(mr,s=>addMsg(s.key,s.val()),err=>toast("Cannot read messages: "+err.code,"err")));
   chatUnsubs.push(onChildChanged(mr,s=>addMsg(s.key,s.val())));
   chatUnsubs.push(onValue(ref(db,"activeChats/"+id),s=>{
-    if(!s.exists()||s.val().ended)setEnded(s.exists()&&s.val().ended===me?"You ended this chat":"Your partner left the chat");
+    if(!s.exists()||s.val().ended)goHome("Your partner left the chat. You are back home.");
   }));
   if(partner)chatUnsubs.push(onValue(ref(db,"presence/"+partner),s=>{
     clearTimeout(goneTimer);
-    if(s.val()){partnerGone=false;if(!ended)$("pstat").textContent="Connected"}
-    else goneTimer=setTimeout(()=>{partnerGone=true;if(!ended)setEnded("Your partner disconnected")},6000);
+    if(s.val()){partnerGone=false;$("pstat").textContent="Connected"}
+    else goneTimer=setTimeout(()=>{partnerGone=true;goHome("Your partner disconnected. You are back home.")},6000);
   }));
   $("ta").focus();
 }
@@ -374,7 +410,7 @@ function addMsg(id,m){
   if(mine&&!m.deleted&&m.type!=="voice")add("edit","Edit");
   add("del","Delete");
   meta.appendChild(a);n.appendChild(meta);
-  if(isNew)scrollEnd();
+  if(isNew){scrollEnd();if(m.from!==me&&!catchUp)ding("msg")}
 }
 function player(url,dur){
   const w=el("div","player"),btn=el("button","","▶"),rg=document.createElement("input"),tm=el("small","",mmss(dur));
@@ -397,7 +433,7 @@ async function sendText(){
   sending=true;$("send").classList.add("busy");
   const m={from:me,type:"text",text,ts:serverTimestamp()};
   if(replyTo)m.reply={id:replyTo.id,text:replyTo.text.slice(0,140)};
-  try{await set(push(ref(db,"messages/"+cid)),m);ta.value="";ta.style.height="";clearReply()}
+  try{await set(push(ref(db,"messages/"+cid)),m);bump("msgs");ta.value="";ta.style.height="";clearReply()}
   catch(e){console.error(e);toast("Message failed to send: "+(e.code||e.message),"err")}
   finally{sending=false;$("send").classList.remove("busy");ta.focus()}
 }
@@ -466,10 +502,134 @@ function finishRec(send){
       const data=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(blob)});
       if(data.length>140000)return toast("Voice message is too long. Keep it under 30 seconds.","err");
       if(cid!==c||ended)return;
-      await set(push(ref(db,"messages/"+c)),{from:me,type:"voice",audio:data,dur:Math.round(dur),ts:serverTimestamp()});
+      await set(push(ref(db,"messages/"+c)),{from:me,type:"voice",audio:data,dur:Math.round(dur),ts:serverTimestamp()});bump("msgs");
     }catch(e){console.error(e);toast("Voice send failed: "+(e.code||e.message),"err")}
   };
   try{r.stop()}catch{}
+}
+
+/* ---------- Social: sound, owner, verified, friends ---------- */
+const VSVG='<svg class="vb" viewBox="0 0 24 24" role="img" aria-label="Verified"><title>Verified</title><g fill="#68734A"><rect x="4" y="4" width="16" height="16" rx="3.5"/><rect x="4" y="4" width="16" height="16" rx="3.5" transform="rotate(45 12 12)"/></g><path d="M8 12.4l2.7 2.7 5.3-5.5" fill="none" stroke="#FAF9F5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const OWN='<span class="ob">★ Owner</span>';
+const VER_MINS=60,VER_MSGS=150;   // chat time (minutes) and messages needed for the verified badge
+const isVer=s=>!!s&&(s.mins||0)>=VER_MINS&&(s.msgs||0)>=VER_MSGS;
+const tag=id=>"#"+String(id).slice(-4).toUpperCase();
+function ding(k){
+  if(!soundOn)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended")actx.resume();
+    const t=actx.currentTime,seq=k==="match"?[523,659,784]:k==="req"?[660,880]:[880,1175];
+    seq.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain(),a=t+i*.1;
+      o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,a);
+      g.gain.exponentialRampToValueAtTime(.18,a+.02);g.gain.exponentialRampToValueAtTime(.0001,a+.22);
+      o.connect(g);g.connect(actx.destination);o.start(a);o.stop(a+.25)});
+  }catch{}
+}
+function bump(k){update(ref(db,"userStats/"+me),{[k]:increment(1)}).catch(()=>{})}
+setInterval(()=>{if(cid&&!ended&&connected&&!document.hidden)bump("mins")},60000);
+function refreshMe(){
+  const o=ownerUid===me,v=isVer(myStats),c=$("meChip");
+  c.hidden=!(o||v);c.innerHTML=(o?OWN:"")+(o||v?VSVG:"")+"<span>You</span>";
+}
+async function partnerBadges(){
+  const p=partner;
+  try{
+    const [o,st]=await Promise.all([get(ref(db,"config/owner")),get(ref(db,"userStats/"+p))]);
+    if(p!==partner)return;
+    const own=o.val()===p;
+    $("pbadges").innerHTML=(own?OWN:"")+(own||isVer(st.val())?VSVG:"");
+  }catch{}
+}
+function initSocial(){
+  get(ref(db,"config/owner")).then(async s=>{
+    if(s.exists())ownerUid=s.val();
+    else{try{await set(ref(db,"config/owner"),me);ownerUid=me}catch{ownerUid=(await get(ref(db,"config/owner"))).val()}}
+    refreshMe();
+  }).catch(e=>console.warn("owner",e.code||e));
+  onValue(ref(db,"userStats/"+me),s=>{myStats=s.val()||{};refreshMe()});
+  onValue(ref(db,"friends/"+me),s=>{friendsMap=s.val()||{};updAdd();renderFriends()});
+  onValue(ref(db,"friendReqs/"+me),s=>{const n=s.val()||{};if(Object.keys(n).some(k=>!reqs[k])){toast("New friend request","ok");ding("req")}reqs=n;renderFriends()});
+  onValue(ref(db,"invites/"+me),s=>{const n=s.val()||{};if(Object.keys(n).some(k=>!invites[k])){toast("A friend invited you to chat","ok");ding("req")}invites=n;renderFriends()});
+}
+function updAdd(){
+  const b=$("addF");
+  if(!partner||!cid){b.hidden=true;return}
+  b.hidden=false;
+  if(friendsMap[partner]){b.textContent="Friends ✓";b.disabled=true}
+  else if(sentTo===partner){b.textContent="Request sent";b.disabled=true}
+  else{b.textContent=reqs[partner]?"Accept friend":"Add friend";b.disabled=false}
+}
+async function acceptReq(f){
+  await set(ref(db,"friends/"+me+"/"+f),true);
+  await set(ref(db,"friends/"+f+"/"+me),true);
+  await remove(ref(db,"friendReqs/"+me+"/"+f));
+}
+async function addFriend(){
+  if(!partner)return;
+  try{
+    if(reqs[partner]){await acceptReq(partner);toast("You are now friends","ok");return}
+    await set(ref(db,"friendReqs/"+partner+"/"+me),{ts:serverTimestamp()});
+    sentTo=partner;updAdd();toast("Friend request sent","ok");
+  }catch(e){toast("Could not send request: "+(e.code||e.message),"err")}
+}
+async function inviteFriend(f){
+  if(!onlineSet.has(f))return toast("Your friend is offline","err");
+  try{
+    if(busy)stopSearch();
+    await leaveChat();closeModal();
+    const id=push(ref(db,"activeChats")).key;
+    await set(ref(db,"activeChats/"+id),{members:{[me]:true,[f]:true},createdAt:serverTimestamp()});
+    await set(ref(db,"invites/"+f+"/"+me),id);
+    await enter(id);toast("Invite sent. Waiting for your friend…","ok");
+  }catch(e){toast("Could not invite: "+(e.code||e.message),"err")}
+}
+async function joinInvite(f){
+  const id=invites[f];
+  try{
+    const s=await get(ref(db,"activeChats/"+id));
+    await remove(ref(db,"invites/"+me+"/"+f));
+    if(!s.exists()||s.val().ended)return toast("That invite has expired","err");
+    if(busy)stopSearch();
+    await leaveChat();closeModal();await enter(id);
+  }catch(e){toast("Could not join: "+(e.code||e.message),"err")}
+}
+async function declineInvite(f){
+  const id=invites[f];
+  await remove(ref(db,"invites/"+me+"/"+f)).catch(()=>{});
+  set(ref(db,"activeChats/"+id+"/ended"),me).catch(()=>{});
+}
+function openFriends(){panelOpen=true;renderFriends();$("modal").classList.add("on")}
+function closeModal(){panelOpen=false;$("modal").classList.remove("on")}
+function renderFriends(){
+  const n=Object.keys(reqs).length+Object.keys(invites).length,c=$("frCnt");
+  c.textContent=n;c.hidden=!n;
+  if(!panelOpen)return;
+  const m=$("mc");m.innerHTML="";m.appendChild(el("h3","","Friends"));
+  const sec=t=>m.appendChild(el("div","sec",t));
+  const row=(id,sub,btns)=>{
+    const r=el("div","frow"),l=el("div","fl");
+    l.append(el("span","dot"+(onlineSet.has(id)?" ok":"")),el("span","",tag(id)));
+    if(sub)l.appendChild(el("small","",sub));
+    const b=el("div","fb");
+    btns.forEach(([t,f,cls])=>{const x=el("button","btn sm"+(cls?" "+cls:""),t);x.onclick=f;b.appendChild(x)});
+    r.append(l,b);m.appendChild(r);
+  };
+  const rk=Object.keys(reqs);
+  if(rk.length){sec("Friend requests");rk.forEach(id=>row(id,"",[["Accept",()=>acceptReq(id).catch(e=>toast("Failed: "+(e.code||e.message),"err"))],["Decline",()=>remove(ref(db,"friendReqs/"+me+"/"+id)),"ghost"]]))}
+  const ik=Object.keys(invites);
+  if(ik.length){sec("Chat invites");ik.forEach(id=>row(id,"wants to chat",[["Join",()=>joinInvite(id)],["Decline",()=>declineInvite(id),"ghost"]]))}
+  sec("Your friends");
+  const fk=Object.keys(friendsMap);
+  if(!fk.length)m.appendChild(el("p","","No friends yet. Tap Add friend while chatting with someone you like."));
+  fk.forEach(id=>row(id,onlineSet.has(id)?"online":"offline",[["Chat",()=>inviteFriend(id)],["Remove",()=>remove(ref(db,"friends/"+me+"/"+id)),"ghost"]]));
+  const cl=el("button","btn ghost","Close");cl.onclick=closeModal;m.appendChild(cl);
+}
+async function goHome(why){
+  if(homing||!cid)return;
+  homing=true;
+  try{await leaveChat()}finally{homing=false}
+  show("welcome");ready(connected);toast(why);
 }
 
 /* ---------- Events (bound once) ---------- */
@@ -482,14 +642,18 @@ $("endB").onclick=async()=>{
   await leaveChat();show("welcome");ready(connected);
 };
 $("send").onclick=sendText;
+$("addF").onclick=addFriend;
+$("frB").onclick=openFriends;
+$("sndB").onclick=()=>{soundOn=!soundOn;$("sndB").textContent=soundOn?"🔔":"🔕";if(soundOn)ding("msg")};
+document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}},{once:true});
 $("ta").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendText()}});
 $("ta").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px"});
 $("rpX").onclick=clearReply;
 $("mic").onclick=startRec;
 $("recX").onclick=()=>cancelRec();
 $("recS").onclick=()=>finishRec(true);
-$("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").classList.remove("on")});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("modal").classList.remove("on")});
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 $("list").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");
   if(b){const id=b.dataset.id;({reply:setReply,edit:startEdit,del:confirmDelete})[b.dataset.act](id);return}
