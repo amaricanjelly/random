@@ -26,25 +26,17 @@ Realtime Database > Rules:
     "ended": { ".validate": "newData.isString()" } } },
   "messages": { "$c": {
     ".read": "auth!=null && root.child('activeChats/'+$c+'/members/'+auth.uid).exists()",
-    ".write": "auth!=null && root.child('activeChats/'+$c+'/members/'+auth.uid).exists() && root.child('activeChats/'+$c+'/ended').exists()",
+    ".write": "auth!=null && root.child('activeChats/'+$c+'/members/'+auth.uid).exists() && newData.val()===null && root.child('activeChats/'+$c+'/ended').exists()",
     "$m": {
       ".write": "auth!=null && root.child('activeChats/'+$c+'/members/'+auth.uid).exists() && ((!data.exists() && newData.child('from').val()===auth.uid) || data.child('from').val()===auth.uid)",
-      ".validate": "newData.val()===null || (newData.child('from').isString() && newData.child('ts').isNumber() && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length<=1000)))",
+      ".validate": "newData.val()===null || (newData.child('from').isString() && newData.child('ts').isNumber() && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length<=1000)) && (!newData.child('audio').exists() || newData.child('audio').val().length<150000))",
       "hiddenFor": { "$u": { ".write": "auth!=null && auth.uid===$u && root.child('activeChats/'+$c+'/members/'+auth.uid).exists()", ".validate": "newData.isBoolean()" } }
     } } },
   "userSessions": { "$u": { ".read": "auth!=null && auth.uid===$u", ".write": "auth!=null && auth.uid===$u" } }
  }
 }
 
-Storage > Rules (Storage rules cannot read the Realtime Database, so access is limited to signed-in users,
-audio files under 3 MB, and unguessable paths that only chat participants ever receive):
-rules_version = '2';
-service firebase.storage { match /b/{b}/o {
-  match /voice/{cid}/{file} {
-    allow read: if request.auth != null;
-    allow create: if request.auth != null && request.resource.size < 3*1024*1024
-                  && request.resource.contentType.matches('audio/.*') && file.matches('.*_' + request.auth.uid + '\\..*');
-  } } }
+Storage is NOT used (it needs a paid plan). Voice messages are short base64 clips stored inside messages.
 Note: messages/$c/.write needs the chat to be "ended" so rooms can only be bulk-deleted after a chat is over.
 ================================================================================
 -->
@@ -183,7 +175,6 @@ main{flex:1;position:relative;min-height:0}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getDatabase,ref,set,get,update,remove,push,onValue,onChildAdded,onChildChanged,onDisconnect,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import {getStorage,ref as sref,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 const firebaseConfig={apiKey:"AIzaSyCXLAfJldSGWOMGJoPTR4dmm4v2f39XOHs",authDomain:"waisuuu.firebaseapp.com",databaseURL:"https://waisuuu-default-rtdb.firebaseio.com",projectId:"waisuuu",storageBucket:"waisuuu.firebasestorage.app",messagingSenderId:"698109897300",appId:"1:698109897300:web:1107e64ec41fd3746f1bc1",measurementId:"G-T886G4K0B9"};
 
@@ -204,7 +195,7 @@ function ready(on){["start","hNew"].forEach(i=>$(i).disabled=!on)}
 
 /* ---------- Boot ---------- */
 try{
-  app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);storage=getStorage(app);
+  app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
 }catch(e){console.error(e);setStatus("Setup error");toast("Could not start Firebase. Please reload the page.","err")}
 
 if(auth){
@@ -247,8 +238,9 @@ async function startSearch(){
     show("search");$("sTxt").textContent="This usually takes a few seconds.";
     await remove(ref(db,"matchmaking/matches/"+me)).catch(()=>{});
     searchUnsubs.push(onValue(ref(db,"matchmaking/matches/"+me),s=>{if(s.exists()&&busy)enter(s.val())}));
-    await attempt();
-    hb=setInterval(attempt,8000);
+    searchUnsubs.push(onValue(slotRef(),sn=>{const v=sn.val();if(!v||v.uid!==me)attempt()}));  // instant reaction to slot changes
+    attempt();
+    hb=setInterval(attempt,4000);
     const t0=Date.now();
     searchTimer=setInterval(()=>{
       const s=(Date.now()-t0)/1000;
@@ -257,23 +249,36 @@ async function startSearch(){
     },2000);
   }catch(e){console.error(e);stopSearch();show("welcome");ready(true);toast("Search failed: "+(e.code||e.message),"err")}
 }
+let attempting=false;
 async function attempt(){
-  if(!busy||cid)return;
-  let other=null;
-  const r=await runTransaction(slotRef(),cur=>{
-    other=null;
-    if(cur&&cur.uid&&cur.uid!==me&&Date.now()-cur.ts<25000){other=cur.uid;return null}   // claim waiting person
-    return {uid:me,ts:Date.now()};                                                          // or wait in the slot
-  },{applyLocally:false});
-  if(!busy||cid)return;
-  if(r.committed&&other){
-    const id=push(ref(db,"activeChats")).key;
-    await set(ref(db,"activeChats/"+id),{members:{[me]:true,[other]:true},createdAt:serverTimestamp()});
-    await set(ref(db,"matchmaking/matches/"+other),id);
-    enter(id);
-  }else if(r.committed){
-    onDisconnect(slotRef()).remove().catch(()=>{});
-  }
+  if(!busy||cid||attempting)return;
+  attempting=true;
+  try{
+    for(let i=0;i<3&&busy&&!cid;i++){
+      let other=null;
+      const r=await runTransaction(slotRef(),cur=>{
+        other=null;
+        if(cur&&cur.uid&&cur.uid!==me){other=cur.uid;return null}   // someone is waiting: claim them
+        if(cur&&cur.uid===me)return;                                // already waiting: leave as is
+        return {uid:me,ts:Date.now()};                              // nobody waiting: wait in the slot
+      },{applyLocally:false});
+      if(!busy||cid)return;
+      if(r.committed&&other){
+        const pr=await get(ref(db,"presence/"+other));
+        if(!pr.val())continue;                                      // ghost slot, try again right away
+        const id=push(ref(db,"activeChats")).key;
+        await set(ref(db,"activeChats/"+id),{members:{[me]:true,[other]:true},createdAt:serverTimestamp()});
+        await set(ref(db,"matchmaking/matches/"+other),id);
+        enter(id);return;
+      }
+      if(r.committed)onDisconnect(slotRef()).remove().catch(()=>{});
+      return;
+    }
+  }catch(e){
+    console.error(e);
+    if(e.code==="PERMISSION_DENIED"||/permission/i.test(e.message||"")){stopSearch();show("welcome");ready(true);toast("Database rules block matchmaking. Re-publish the Realtime Database rules.","err")}
+    else toast("Matchmaking error: "+(e.code||e.message),"err");
+  }finally{attempting=false}
 }
 function stopSearch(){
   busy=false;clearInterval(hb);clearInterval(searchTimer);
@@ -351,7 +356,7 @@ function addMsg(id,m){
   if(m.deleted){b.classList.add("del");b.textContent=mine?"You deleted this message":"This message was deleted"}
   else{
     if(m.reply){const q=el("div","quote",m.reply.text);q.dataset.go=m.reply.id;b.appendChild(q)}
-    if(m.type==="voice")b.appendChild(player(m.audioUrl,m.dur||0));
+    if(m.type==="voice")b.appendChild(player(m.audio,m.dur||0));
     else b.appendChild(document.createTextNode(m.text||""));
   }
   n.appendChild(b);
@@ -421,7 +426,7 @@ function confirmDelete(id){
   const close=()=>$("modal").classList.remove("on");
   cn.onclick=close;
   me1.onclick=async()=>{close();try{await set(ref(db,"messages/"+cid+"/"+id+"/hiddenFor/"+me),true)}catch(e){toast("Could not delete: "+(e.code||e.message),"err")}};
-  ev.onclick=async()=>{close();try{await update(ref(db,"messages/"+cid+"/"+id),{deleted:true,text:null,reply:null,audioUrl:null})}catch(e){toast("Could not delete: "+(e.code||e.message),"err")}};
+  ev.onclick=async()=>{close();try{await update(ref(db,"messages/"+cid+"/"+id),{deleted:true,text:null,reply:null,audio:null})}catch(e){toast("Could not delete: "+(e.code||e.message),"err")}};
   $("modal").classList.add("on");cn.focus();
 }
 
@@ -433,11 +438,11 @@ async function startRec(){
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
   catch(e){return toast(e.name==="NotAllowedError"?"Microphone access was denied. Allow it in your browser settings.":"No microphone found or it is in use.","err")}
   recMime=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].find(t=>MediaRecorder.isTypeSupported(t))||"";
-  try{mr=new MediaRecorder(stream,recMime?{mimeType:recMime}:undefined)}
+  try{mr=new MediaRecorder(stream,recMime?{mimeType:recMime,audioBitsPerSecond:16000}:{audioBitsPerSecond:16000})}
   catch(e){stream.getTracks().forEach(t=>t.stop());return toast("Could not start recording.","err")}
   chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.start();
   recT0=Date.now();$("norm").style.display="none";$("rec").classList.add("on");$("recT").textContent="0:00";
-  recTick=setInterval(()=>{const s=(Date.now()-recT0)/1000;$("recT").textContent=mmss(s);if(s>=120)finishRec(true)},250);
+  recTick=setInterval(()=>{const s=(Date.now()-recT0)/1000;$("recT").textContent=mmss(s);if(s>=30)finishRec(true)},250);
 }
 function endRecUI(){clearInterval(recTick);$("rec").classList.remove("on");$("norm").style.display=""}
 function cancelRec(silent){
@@ -451,15 +456,13 @@ function finishRec(send){
     if(!send||!c||dur<0.6)return dur<0.6&&send?toast("Recording too short","err"):0;
     const type=(r.mimeType||recMime||"audio/webm").split(";")[0],ext=type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm";
     const blob=new Blob(chunks,{type});
-    if(blob.size>3*1024*1024)return toast("Recording is too large","err");
     toast("Sending voice message…");
     try{
-      const sr=sref(storage,`voice/${c}/${Date.now()}_${me}.${ext}`);
-      await uploadBytes(sr,blob,{contentType:type});
-      const url=await getDownloadURL(sr);
+      const data=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(blob)});
+      if(data.length>140000)return toast("Voice message is too long. Keep it under 30 seconds.","err");
       if(cid!==c||ended)return;
-      await set(push(ref(db,"messages/"+c)),{from:me,type:"voice",audioUrl:url,dur:Math.round(dur),ts:serverTimestamp()});
-    }catch(e){console.error(e);toast("Voice upload failed: "+(e.code||e.message),"err")}
+      await set(push(ref(db,"messages/"+c)),{from:me,type:"voice",audio:data,dur:Math.round(dur),ts:serverTimestamp()});
+    }catch(e){console.error(e);toast("Voice send failed: "+(e.code||e.message),"err")}
   };
   try{r.stop()}catch{}
 }
