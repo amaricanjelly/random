@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Random Ara - Meet someone new</title>
-<meta name="description" content="Random Ara is a free, anonymous chat. Get matched with a real person in seconds. No sign-up.">
+<title>Stranger Ara - Meet someone new</title>
+<meta name="description" content="Stranger Ara is a free, anonymous chat. Get matched with a real person in seconds. No sign-up.">
 <meta name="theme-color" content="#F4F1E8" id="metaTheme">
 <script>
 /* apply saved theme before first paint (no flash) */
@@ -325,18 +325,66 @@ main{flex:1;position:relative;min-height:0}
 @media (max-width:640px){.wm{display:none}#meChip{display:none}#hNew{display:none}header{gap:6px;padding-left:12px;padding-right:12px}.bar{padding:10px 12px}.msg{max-width:90%}.stats{gap:8px}.stat{padding:20px 8px}.hero h1{max-width:12ch}}
 @media (max-width:420px){header .ib{width:34px;height:34px}.pill{padding:6px 10px;font-size:12px}.bar .acts2 .btn{padding:6px 11px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.mb,.typing{opacity:1!important}}
+
+/* ============ Stranger Ara: prettier chat ============ */
+.shell{background:var(--surf)}
+.bar{padding:14px 20px;background:linear-gradient(180deg,var(--surf-s),transparent);box-shadow:0 10px 26px -20px rgba(30,40,10,.45)}
+.bar .av2{width:46px;height:46px;box-shadow:0 0 0 3px var(--brand-soft),0 8px 18px -8px var(--glow)}
+.bar .t{font-size:17px}
+
+#list{padding:26px 20px 14px;gap:7px;
+  background:
+    radial-gradient(520px 340px at 100% 0,var(--brand-soft),transparent 70%),
+    radial-gradient(440px 320px at 0 100%,rgba(201,162,75,.10),transparent 70%)}
+
+.msg{max-width:min(82%,520px)}
+.bub{padding:11px 17px;font-size:15px;line-height:1.55;border-radius:22px}
+.me .bub{border-bottom-right-radius:8px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  box-shadow:0 10px 22px -10px var(--glow),inset 0 1px 0 rgba(255,255,255,.18)}
+.them .bub{border-bottom-left-radius:8px;box-shadow:var(--sh2)}
+.msg.me + .msg.me,.msg.them + .msg.them{margin-top:-2px}
+.meta{font-size:11px;margin:4px 10px 0;opacity:.85}
+
+.notice{background:var(--brand-soft);border:0;color:var(--brand2);font-weight:700;padding:7px 18px;box-shadow:none}
+:root[data-theme="dark"] .notice{color:var(--brand)}
+
+.empty .eic{width:84px;height:84px;border-radius:28px;
+  background:linear-gradient(135deg,var(--brand-soft),transparent),var(--surf-s);
+  box-shadow:var(--sh2);animation:float 3.2s ease-in-out infinite}
+.empty .eic .i{width:36px;height:36px}
+@keyframes float{50%{transform:translateY(-6px)}}
+.ice button{padding:9px 16px}
+
+.comp{padding:12px 18px;padding-bottom:max(18px,env(safe-area-inset-bottom));
+  background:linear-gradient(0deg,var(--surf-s),transparent)}
+.row{border-radius:32px;padding:7px 7px 7px 10px;box-shadow:var(--sh2)}
+#ta{padding:12px 8px;font-size:15px}
+.row .ib.go{width:44px;height:44px;transition:transform .18s,filter .18s}
+.row .ib.go:hover{transform:scale(1.08) rotate(-8deg)}
+.row .ib.go:active{transform:scale(.94)}
+
+.quote{border-radius:12px;padding:7px 11px;font-weight:500}
+.player{min-width:230px;padding:2px 0}
+.player button{width:38px;height:38px;box-shadow:0 6px 14px -6px var(--glow)}
+
+@media (max-width:640px){
+  #list{padding:18px 12px 10px}
+  .bub{font-size:14.5px}
+  .msg{max-width:88%}
+}
 </style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
   <svg width="88" height="88" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#68734A"/><path d="M9 11.5A4.5 4.5 0 0 1 13.5 7h11A4.5 4.5 0 0 1 29 11.5v6a4.5 4.5 0 0 1-4.5 4.5H17l-5 4v-4h-.5A4.5 4.5 0 0 1 9 17.5z" fill="#A5AD83"/><path d="M15 19.5a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H27v4.5l-5.2-4.5h-2.3A4.5 4.5 0 0 1 15 25.5z" fill="#FAF9F5"/><circle cx="20.5" cy="22.5" r="1.6" fill="#68734A"/><circle cx="24" cy="22.5" r="1.6" fill="#68734A"/><circle cx="27.5" cy="22.5" r="1.6" fill="#68734A"/></svg>
-  <h2>Random <b>Ara</b></h2>
+  <h2>Stranger <b>Ara</b></h2>
   <p>Meet someone new. Instantly.</p>
   <div class="ld"><i></i></div>
 </div>
 
 <header>
-  <div class="logo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#68734A"/><path d="M9 11.5A4.5 4.5 0 0 1 13.5 7h11A4.5 4.5 0 0 1 29 11.5v6a4.5 4.5 0 0 1-4.5 4.5H17l-5 4v-4h-.5A4.5 4.5 0 0 1 9 17.5z" fill="#A5AD83"/><path d="M15 19.5a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H27v4.5l-5.2-4.5h-2.3A4.5 4.5 0 0 1 15 25.5z" fill="#FAF9F5"/><circle cx="20.5" cy="22.5" r="1.6" fill="#68734A"/><circle cx="24" cy="22.5" r="1.6" fill="#68734A"/><circle cx="27.5" cy="22.5" r="1.6" fill="#68734A"/></svg><span class="wm">Random<b>Ara</b></span></div>
+  <div class="logo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#68734A"/><path d="M9 11.5A4.5 4.5 0 0 1 13.5 7h11A4.5 4.5 0 0 1 29 11.5v6a4.5 4.5 0 0 1-4.5 4.5H17l-5 4v-4h-.5A4.5 4.5 0 0 1 9 17.5z" fill="#A5AD83"/><path d="M15 19.5a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H27v4.5l-5.2-4.5h-2.3A4.5 4.5 0 0 1 15 25.5z" fill="#FAF9F5"/><circle cx="20.5" cy="22.5" r="1.6" fill="#68734A"/><circle cx="24" cy="22.5" r="1.6" fill="#68734A"/><circle cx="27.5" cy="22.5" r="1.6" fill="#68734A"/></svg><span class="wm">Stranger<b>Ara</b></span></div>
   <div class="sp"></div>
   <div class="pill" id="meChip" hidden></div>
   <div class="pill" title="People online right now"><span class="dot g"></span><span id="onl">1 online</span></div>
@@ -384,7 +432,7 @@ main{flex:1;position:relative;min-height:0}
       </div>
 
       <div>
-        <div class="sh"><small>Why Random Ara</small><h2>Built to feel effortless and safe</h2></div>
+        <div class="sh"><small>Why Stranger Ara</small><h2>Built to feel effortless and safe</h2></div>
         <div class="grid">
           <div class="gc"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Truly anonymous</h3><p>No email, no phone number, no profile. Your session is temporary by design.</p></div>
           <div class="gc"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Instant matching</h3><p>Real-time matchmaking connects you to someone online in just a few seconds.</p></div>
@@ -950,10 +998,10 @@ function openAbout(){
   const w=el("div","ab");
   w.appendChild(el("div","av","A"));
   w.appendChild(el("h3","","Arafat Rahman (Ara)"));
-  w.appendChild(el("div","role","Founder & Creator of Random Ara"));
-  w.appendChild(el("p","","Random Ara is a free and anonymous chat platform where you can meet new people from all around the world. There is no sign-up, no profile and no pressure. You open the site, tap one button and you are talking to a real person within seconds."));
+  w.appendChild(el("div","role","Founder & Creator of Stranger Ara"));
+  w.appendChild(el("p","","Stranger Ara is a free and anonymous chat platform where you can meet new people from all around the world. There is no sign-up, no profile and no pressure. You open the site, tap one button and you are talking to a real person within seconds."));
   w.appendChild(el("p","","It was created by Arafat Rahman, also known as Ara, with one simple idea: meeting someone new should be easy, safe and fun. Your chats are private between you and your partner, and they disappear as soon as you leave."));
-  w.appendChild(el("p","","Send text or voice messages, reply to and edit your messages, and add the people you click with as friends. Thank you for being part of Random Ara."));
+  w.appendChild(el("p","","Send text or voice messages, reply to and edit your messages, and add the people you click with as friends. Thank you for being part of Stranger Ara."));
   const soc=el("div","soc");
   const ig=el("a","btn ghost sm","Instagram"),tt=el("a","btn ghost sm","TikTok");
   ig.href="https://www.instagram.com/jellyofficer/";tt.href="https://www.tiktok.com/@araaaberry";
