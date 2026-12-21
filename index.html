@@ -373,6 +373,27 @@ main{flex:1;position:relative;min-height:0}
   .bub{font-size:14.5px}
   .msg{max-width:88%}
 }
+
+/* ===== simple welcome + typing, seen, reactions ===== */
+#v-welcome .wrap{min-height:100%;justify-content:center;gap:34px;padding-top:24px}
+.hero h1{max-width:14ch}
+.bar .s.off{color:var(--danger)}
+#ta{font-size:16px}
+#typ{display:flex;align-items:center;gap:8px;height:22px;padding:0 14px;margin-bottom:4px;font-size:12.5px;font-weight:600;color:var(--mute);visibility:hidden;opacity:0;transition:opacity .2s}
+#typ.on{visibility:visible;opacity:1}
+.td{display:flex;gap:3px}
+.td s{width:6px;height:6px;border-radius:50%;background:var(--brand);animation:tp2 1.1s infinite}
+.td s:nth-child(2){animation-delay:.15s}.td s:nth-child(3){animation-delay:.3s}
+@keyframes tp2{30%{transform:translateY(-4px);opacity:.45}}
+.seen{color:var(--brand2);font-weight:700}
+:root[data-theme="dark"] .seen{color:var(--brand)}
+.rx{display:flex;gap:4px;flex-wrap:wrap;margin:-6px 8px 0;position:relative;z-index:1}
+.me .rx{justify-content:flex-end}
+.rxc{font-size:13px;line-height:1;padding:3px 8px;border-radius:99px;background:var(--surf-s);border:1px solid var(--line2);box-shadow:var(--sh1);font-weight:700}
+.rxc.mine{border-color:var(--brand);background:var(--brand-soft)}
+.rxpick{display:flex;gap:2px;padding:5px 7px;margin:6px 4px 0;border-radius:99px;background:var(--surf-s);border:1px solid var(--line2);box-shadow:var(--sh2);animation:pop .18s}
+.rxpick button{font-size:20px;line-height:1;padding:4px 5px;border-radius:50%;transition:transform .12s}
+.rxpick button:hover{transform:scale(1.25)}
 </style>
 </head>
 <body>
@@ -408,49 +429,6 @@ main{flex:1;position:relative;min-height:0}
           <button class="btn lg" id="start" disabled>Start random chat <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           <button class="btn ghost lg" id="abB2">About us</button>
         </div>
-        <div class="trust">
-          <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>100% anonymous</span>
-          <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free forever</span>
-          <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Chats vanish when you leave</span>
-        </div>
-        <div class="mock" aria-hidden="true">
-          <div class="mh"><div class="av2"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></div><div><b>Stranger</b><small>Connected</small></div></div>
-          <div class="mb t">Hey! Where are you chatting from?</div>
-          <div class="mb m">Bangladesh! What about you?</div>
-          <div class="mb t v" style="background:var(--bubble-them)"><i><svg class="i f" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i><div class="wave" style="color:var(--brand2)"><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></div><small>0:08</small></div>
-          <div class="typing"><s></s><s></s><s></s></div>
-        </div>
-      </div>
-
-      <div>
-        <div class="sh"><small>How it works</small><h2>From hello to friends in three steps</h2><p>No accounts. No setup. Just tap and talk.</p></div>
-        <div class="grid">
-          <div class="gc"><div class="n">01</div><h3>Tap start</h3><p>Hit one button and we look for someone who is online at this exact moment.</p></div>
-          <div class="gc"><div class="n">02</div><h3>Get matched</h3><p>You are paired with a random person within seconds, completely anonymously.</p></div>
-          <div class="gc"><div class="n">03</div><h3>Chat &amp; connect</h3><p>Talk with text or voice. Click with someone? Add them as a friend and chat again later.</p></div>
-        </div>
-      </div>
-
-      <div>
-        <div class="sh"><small>Why Stranger Ara</small><h2>Built to feel effortless and safe</h2></div>
-        <div class="grid">
-          <div class="gc"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Truly anonymous</h3><p>No email, no phone number, no profile. Your session is temporary by design.</p></div>
-          <div class="gc"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Instant matching</h3><p>Real-time matchmaking connects you to someone online in just a few seconds.</p></div>
-          <div class="gc"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><h3>Voice messages</h3><p>Say it with your voice. Record short clips and send them in one tap.</p></div>
-          <div class="gc"><div class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.3c2 .7 3.2 2.6 3.2 5.2"/></svg></div><h3>Friends list</h3><p>Found someone great? Send a friend request and invite them to chat any time.</p></div>
-        </div>
-      </div>
-
-      <div class="stats">
-        <div class="stat"><b id="wOnN">1</b><span>Online now</span></div>
-        <div class="stat"><b>0</b><span>Sign-ups needed</span></div>
-        <div class="stat"><b>0</b><span>Messages kept</span></div>
-      </div>
-
-      <div class="ftcta">
-        <h2>Ready to meet someone new?</h2>
-        <p>Someone is online right now and waiting to say hi.</p>
-        <button class="btn lg" id="start2">Start random chat <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
 
       <div class="foot">
@@ -486,10 +464,11 @@ main{flex:1;position:relative;min-height:0}
       </div>
       <div id="list"><div class="empty" id="emptyS"><div class="eic"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><h4>Say hello</h4><p>Messages here are only visible to the two of you.</p></div></div>
       <div class="comp">
+        <div id="typ"><span class="td"><s></s><s></s><s></s></span><span id="typT"></span></div>
         <div id="rp"><span id="rpT"></span><button id="rpX" aria-label="Cancel reply"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
         <div class="row" id="norm">
           <button class="ib" id="mic" aria-label="Record voice message"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <textarea id="ta" rows="1" maxlength="1000" placeholder="Write a message" aria-label="Message"></textarea>
+          <textarea id="ta" rows="1" enterkeyhint="send" maxlength="1000" placeholder="Write a message" aria-label="Message"></textarea>
           <button class="ib go" id="send" aria-label="Send"><svg class="i f" viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l11 2-11 2z"/></svg></button>
         </div>
         <div id="rec">
@@ -544,7 +523,7 @@ window.addEventListener("unhandledrejection",e=>{const r=e.reason||{};dbg("ERROR
 function toast(t,k=""){const d=el("div","toast "+k,t);$("toasts").appendChild(d);setTimeout(()=>d.remove(),3800)}
 function show(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v))}
 function setStatus(t,ok){$("cstat").textContent=t;$("dot").classList.toggle("ok",!!ok)}
-function ready(on){["start","start2","hNew"].forEach(i=>$(i).disabled=!on)}
+function ready(on){["start","hNew"].forEach(i=>$(i).disabled=!on)}
 
 /* ---------- Theme (dark / light) ---------- */
 function applyTheme(t,save){
@@ -562,7 +541,6 @@ function showOnline(){
   const n=Math.max(1,onlineSet.size);
   $("onl").textContent=n+" online";
   $("wOnl").textContent=n===1?"1 person online now":n+" people online now";
-  $("wOnN").textContent=n;
 }
 
 /* ---------- Boot ---------- */
@@ -681,7 +659,7 @@ async function enter(id,resumed){
   cid=id;ended=false;partnerGone=false;msgs.clear();
   sessionStorage.setItem("wcid",id);
   $("list").innerHTML="";$("list").appendChild(EMPTY);EMPTY.style.display="";renderIce();
-  setComposer(true);$("pstat").textContent="Connected";
+  setComposer(true);$("pstat").textContent="Connected";$("pstat").classList.remove("off");$("find").classList.add("ghost");typingOn=false;typingNow=false;showTyping();seenKey="";lastSeenSent="";rx={};
   try{
     const s=await get(ref(db,"activeChats/"+id+"/members"));
     partner=Object.keys(s.val()||{}).find(k=>k!==me)||null;
@@ -694,23 +672,91 @@ async function enter(id,resumed){
   const mr=ref(db,"messages/"+id);
   chatUnsubs.push(onChildAdded(mr,s=>addMsg(s.key,s.val()),err=>toast("Cannot read messages: "+err.code,"err")));
   chatUnsubs.push(onChildChanged(mr,s=>addMsg(s.key,s.val())));
+  onDisconnect(ref(db,"activeChats/"+id+"/typing/"+me)).remove().catch(()=>{});
   chatUnsubs.push(onValue(ref(db,"activeChats/"+id),s=>{
-    if(!s.exists()||s.val().ended)goHome("Your partner left the chat. You are back home.");
+    const v=s.val();
+    if(!s.exists()||v.ended){setEnded(partnerGone?"Your partner disconnected.":"Your partner left the chat.");return}
+    typingNow=!!(partner&&v.typing&&v.typing[partner]);showTyping();
+    seenKey=(partner&&v.seen&&v.seen[partner])||"";updSeen();
+    rx=v.reactions||{};renderAllReacts();
   }));
   if(partner)chatUnsubs.push(onValue(ref(db,"presence/"+partner),s=>{
-    clearTimeout(goneTimer);
-    if(s.val()){partnerGone=false;$("pstat").textContent="Connected"}
-    else goneTimer=setTimeout(()=>{partnerGone=true;goHome("Your partner disconnected. You are back home.")},6000);
+    clearTimeout(goneTimer);if(ended)return;
+    const st=$("pstat");
+    if(s.val()){
+      if(partnerGone)toast("Your partner is back","ok");
+      partnerGone=false;st.classList.remove("off");st.textContent=typingNow?"typing…":"Connected";
+    }else{
+      partnerGone=true;st.classList.add("off");st.textContent="Disconnected";typingNow=false;showTyping();
+      toast("Your partner lost connection","err");
+      goneTimer=setTimeout(()=>setEnded("Your partner disconnected."),8000);
+    }
   }));
   $("ta").focus();
 }
 function setEnded(why){
-  if(ended)return;ended=true;
-  $("pstat").textContent="Chat ended";notice(why);toast(why);setComposer(false);cancelRec(true);
+  if(ended)return;ended=true;clearTimeout(goneTimer);clearTimeout(typingTimer);
+  typingNow=false;showTyping();
+  const st=$("pstat");st.textContent=partnerGone?"Disconnected":"Left the chat";st.classList.add("off");
+  notice(why);toast(why);setComposer(false);cancelRec(true);
+  $("find").classList.remove("ghost");$("addF").hidden=true;
+}
+/* ---------- typing, seen, reactions ---------- */
+let typingOn=false,typingTimer=null,typingNow=false,seenKey="",lastSeenSent="",rx={};
+function setTyping(on){
+  if(!cid||ended||on===typingOn)return;typingOn=on;
+  set(ref(db,"activeChats/"+cid+"/typing/"+me),on?true:null).catch(()=>{});
+}
+function typingPing(){setTyping(true);clearTimeout(typingTimer);typingTimer=setTimeout(()=>setTyping(false),3000)}
+function showTyping(){
+  const on=typingNow&&!ended;
+  $("typ").classList.toggle("on",on);
+  $("typT").textContent=on?$("pname").textContent+" is typing":"";
+  const s=$("pstat");if(!ended&&!s.classList.contains("off"))s.textContent=on?"typing…":"Connected";
+  if(on)scrollEnd();
+}
+function markSeen(){
+  if(!cid||ended||document.hidden||!$("v-chat").classList.contains("on"))return;
+  let last="";msgs.forEach((m,id)=>{if(m.from!==me&&!m.deleted&&id>last)last=id});
+  if(!last||last<=lastSeenSent)return;
+  lastSeenSent=last;set(ref(db,"activeChats/"+cid+"/seen/"+me),last).catch(()=>{});
+}
+function updSeen(){
+  document.querySelectorAll(".seen").forEach(x=>x.remove());
+  if(!seenKey)return;
+  let last=null;msgs.forEach((m,id)=>{if(m.from===me&&id<=seenKey)last=id});
+  const n=last&&$("m-"+last);if(!n)return;
+  const mt=n.querySelector(".meta");if(mt)mt.insertBefore(el("span","seen","Seen"),mt.querySelector(".acts"));
+}
+const RX=["❤️","😂","😮","😢","👍","🔥"];
+function renderReacts(id){
+  const n=$("m-"+id);if(!n)return;
+  const old=n.querySelector(".rx");if(old)old.remove();
+  const r=rx[id],m=msgs.get(id);if(!r||(m&&m.deleted))return;
+  const cnt={};Object.values(r).forEach(e=>cnt[e]=(cnt[e]||0)+1);
+  const w=el("div","rx");
+  Object.keys(cnt).forEach(e=>{const b=el("button","rxc"+(r[me]===e?" mine":""),e+(cnt[e]>1?" "+cnt[e]:""));b.dataset.rx=e;b.dataset.id=id;w.appendChild(b)});
+  n.insertBefore(w,n.querySelector(".meta"));
+}
+function renderAllReacts(){msgs.forEach((m,id)=>renderReacts(id))}
+function togglePick(id){
+  const n=$("m-"+id);if(!n)return;
+  const had=n.querySelector(".rxpick");
+  document.querySelectorAll(".rxpick").forEach(x=>x.remove());
+  if(had)return;
+  const p=el("div","rxpick");
+  RX.forEach(e=>{const b=el("button","",e);b.dataset.rx=e;b.dataset.id=id;p.appendChild(b)});
+  n.insertBefore(p,n.querySelector(".meta"));
+}
+function reactTo(id,emo){
+  document.querySelectorAll(".rxpick").forEach(x=>x.remove());
+  if(!cid||ended)return;
+  const cur=rx[id]&&rx[id][me];
+  set(ref(db,"activeChats/"+cid+"/reactions/"+id+"/"+me),cur===emo?null:emo).catch(e=>toast("Could not react: "+(e.code||e.message),"err"));
 }
 function setComposer(on){$("ta").disabled=!on;$("send").disabled=!on;$("mic").disabled=!on;$("ta").placeholder=on?"Write a message":"This chat has ended"}
 function teardown(){
-  chatUnsubs.forEach(u=>u());chatUnsubs=[];clearTimeout(goneTimer);
+  chatUnsubs.forEach(u=>u());chatUnsubs=[];clearTimeout(goneTimer);clearTimeout(typingTimer);typingOn=false;
   cid=null;partner=null;clearReply();cancelRec(true);msgs.clear();
 }
 async function leaveChat(){
@@ -753,11 +799,14 @@ function addMsg(id,m){
   if(m.edited&&!m.deleted)meta.appendChild(el("span","","Edited"));
   const a=el("div","acts");
   const add=(act,label)=>{const x=el("button","",label);x.dataset.act=act;x.dataset.id=id;a.appendChild(x)};
-  if(!m.deleted)add("reply","Reply");
+  if(!m.deleted){add("reply","Reply");add("react","React")}
   if(mine&&!m.deleted&&m.type!=="voice")add("edit","Edit");
   add("del","Delete");
   meta.appendChild(a);n.appendChild(meta);
+  renderReacts(id);
   if(isNew){scrollEnd();if(m.from!==me&&!catchUp)ding("msg")}
+  if(m.from!==me)markSeen();
+  updSeen();
 }
 function player(url,dur){
   const w=el("div","player"),btn=el("button"),rg=document.createElement("input"),tm=el("small","",mmss(dur));
@@ -774,16 +823,21 @@ function player(url,dur){
   w.append(btn,rg,tm);return w;
 }
 async function sendText(){
-  if(sending||ended||!cid)return;
+  if(ended||!cid)return;
   const ta=$("ta"),text=ta.value.trim();
   if(!text)return;
   if(!connected)return toast("You are offline. Message not sent.","err");
-  sending=true;$("send").classList.add("busy");
-  const m={from:me,type:"text",text,ts:serverTimestamp()};
-  if(replyTo)m.reply={id:replyTo.id,text:replyTo.text.slice(0,140)};
-  try{await set(push(ref(db,"messages/"+cid)),m);bump("msgs");ta.value="";ta.style.height="";clearReply()}
-  catch(e){console.error(e);toast("Message failed to send: "+(e.code||e.message),"err")}
-  finally{sending=false;$("send").classList.remove("busy");ta.focus()}
+  const m={from:me,type:"text",text,ts:serverTimestamp()},rep=replyTo;
+  if(rep)m.reply={id:rep.id,text:rep.text.slice(0,140)};
+  ta.value="";ta.style.height="";clearReply();clearTimeout(typingTimer);setTyping(false);
+  ta.focus();   /* keep the phone keyboard open */
+  try{await set(push(ref(db,"messages/"+cid)),m);bump("msgs")}
+  catch(e){
+    console.error(e);
+    if(!ta.value)ta.value=text;
+    if(e.code==="PERMISSION_DENIED")setEnded("This chat has ended.");
+    else toast("Message failed to send: "+(e.code||e.message),"err");
+  }
 }
 function setReply(id){
   const m=msgs.get(id);if(!m)return;
@@ -1020,7 +1074,6 @@ async function goHome(why){
 
 /* ---------- Events (bound once) ---------- */
 $("start").onclick=startSearch;
-$("start2").onclick=startSearch;
 $("hNew").onclick=startSearch;
 $("find").onclick=startSearch;
 $("cancelS").onclick=()=>{stopSearch();show("welcome");ready(connected)};
@@ -1037,7 +1090,7 @@ $("abB3").onclick=openAbout;
 $("sndB").onclick=()=>{soundOn=!soundOn;$("sndB").innerHTML=soundOn?ICON.bell:ICON.bellOff;if(soundOn)ding("msg")};
 document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}},{once:true});
 $("ta").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendText()}});
-$("ta").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px"});
+$("ta").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px";if(t.value.trim())typingPing();else setTyping(false)});
 $("rpX").onclick=clearReply;
 $("mic").onclick=startRec;
 $("recX").onclick=()=>cancelRec();
@@ -1046,10 +1099,16 @@ $("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 $("list").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");
-  if(b){const id=b.dataset.id;({reply:setReply,edit:startEdit,del:confirmDelete})[b.dataset.act](id);return}
+  if(b){const id=b.dataset.id;({reply:setReply,edit:startEdit,del:confirmDelete,react:togglePick})[b.dataset.act](id);return}
+  const rb=e.target.closest("[data-rx]");
+  if(rb){reactTo(rb.dataset.id,rb.dataset.rx);return}
   const q=e.target.closest(".quote");
   if(q){const t=$("m-"+q.dataset.go);if(t){t.scrollIntoView({behavior:"smooth",block:"center"});t.classList.remove("flash");void t.offsetWidth;t.classList.add("flash")}else toast("Original message is not available")}
 });
+["pointerdown","mousedown"].forEach(ev=>$("send").addEventListener(ev,e=>e.preventDefault()));   /* send button must not steal focus from the text box */
+$("list").addEventListener("dblclick",e=>{const n=e.target.closest(".msg");if(n&&e.target.closest(".bub")&&!e.target.closest("textarea"))reactTo(n.dataset.id,"❤️")});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)markSeen()});
+window.addEventListener("focus",markSeen);
 window.addEventListener("offline",()=>{setStatus("Offline");toast("You are offline","err")});
 window.addEventListener("online",()=>toast("Back online","ok"));
 </script>
