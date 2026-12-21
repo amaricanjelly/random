@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stranger Ara - Meet someone new</title>
 <meta name="description" content="Stranger Ara is a free, anonymous chat. Get matched with a real person in seconds. No sign-up.">
-<meta name="theme-color" content="#F4F1E8" id="metaTheme">
+<meta name="theme-color" content="#0B0F08" id="metaTheme">
 <script>
 /* apply saved theme before first paint (no flash) */
-try{var t=localStorage.getItem("ratheme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}
+try{var t=localStorage.getItem("ratheme");if(!t)t="dark";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -394,6 +394,86 @@ main{flex:1;position:relative;min-height:0}
 .rxpick{display:flex;gap:2px;padding:5px 7px;margin:6px 4px 0;border-radius:99px;background:var(--surf-s);border:1px solid var(--line2);box-shadow:var(--sh2);animation:pop .18s}
 .rxpick button{font-size:20px;line-height:1;padding:4px 5px;border-radius:50%;transition:transform .12s}
 .rxpick button:hover{transform:scale(1.25)}
+
+/* ===== v3 design system: dark olive + lime ===== */
+:root{--r-sm:12px;--r-md:18px;--r-lg:26px;--ease:cubic-bezier(.2,.7,.2,1);
+  --bg:#F2F1E8;--brand:#587A1C;--brand2:#3F5A10;--brand-soft:rgba(88,122,28,.12);--glow:rgba(63,90,16,.30);--hl1:#3F5A10;--hl2:#7FA02A}
+:root[data-theme="dark"]{--bg:#0B0F08;--surf:rgba(21,27,15,.80);--surf-s:#161D10;--ink:#EDF2E0;--ink2:#BDC8A6;--mute:#808C6A;
+  --line:rgba(205,230,150,.09);--line2:rgba(205,230,150,.18);--brand:#B7DD4A;--brand2:#8DB02B;--brand-soft:rgba(183,221,74,.12);--on:#101605;
+  --glow:rgba(183,221,74,.26);--hl1:#DDF59A;--hl2:#9CC23A;--bubble-them:#1A2213;--qm:rgba(0,0,0,.16);--ok:#9BE04C;
+  --sh1:0 1px 0 rgba(255,255,255,.03) inset,0 1px 2px rgba(0,0,0,.45);--sh2:0 8px 24px -8px rgba(0,0,0,.6);--sh3:0 30px 80px -20px rgba(0,0,0,.8)}
+body{letter-spacing:-.003em;background:radial-gradient(900px 540px at 10% -10%,var(--brand-soft),transparent 60%),radial-gradient(700px 500px at 105% 110%,rgba(183,221,74,.05),transparent 60%),var(--bg)}
+button{transition:background .18s,color .18s,border-color .18s,transform .18s var(--ease),box-shadow .18s}
+button:active:not(:disabled){transform:scale(.97)}
+
+/* header */
+header{min-height:60px;padding:6px 20px;padding-top:max(6px,env(safe-area-inset-top));gap:6px}
+.logo{font-size:17px;letter-spacing:-.03em}.wm b{margin-left:3px}
+header .ib{background:transparent;border-color:transparent;box-shadow:none;color:var(--ink2)}
+header .ib:hover{background:var(--brand-soft);color:var(--brand)}
+.pill{padding:5px 12px;font-size:12.5px;background:transparent;box-shadow:none;border-color:var(--line2)}
+.pill.st.okp #cstat{display:none}.pill.st.okp{padding:9px}
+#net{background:var(--danger);color:#fff;text-align:center;font-size:13px;font-weight:600;padding:6px 12px;flex:none}
+.cnt{border-color:var(--surf-s)}
+
+/* welcome */
+.hero h1{font-size:clamp(40px,8vw,78px);letter-spacing:-.045em}
+.live{background:transparent;box-shadow:none;border-color:var(--line2)}
+.btn{border-radius:14px;box-shadow:0 6px 18px -8px var(--glow),inset 0 1px 0 rgba(255,255,255,.2)}
+.btn.sm{border-radius:12px}
+.btn.ghost{background:transparent;border-color:var(--line2);box-shadow:none}
+.btn.ghost:hover{background:var(--brand-soft)}
+
+/* chat header */
+.bar{padding:14px 20px;gap:12px;background:transparent;box-shadow:none}
+.bar .av2{box-shadow:0 0 0 2px var(--surf-s),0 0 0 4px var(--brand-soft)}
+.bar .t{font-size:16px;letter-spacing:-.02em}
+.bar .s{font-size:12px;color:var(--ok)}
+.bar .s.off{color:var(--danger)}
+
+/* messages */
+#list{padding:24px 20px 12px;gap:6px;background:none}
+.bub{padding:10px 15px;font-size:15px;line-height:1.5;border-radius:var(--r-md);transition:transform .2s var(--ease)}
+.msg:hover .bub{transform:translateY(-1px)}
+.me .bub{background:linear-gradient(160deg,var(--brand),var(--brand2));color:var(--on);border-bottom-right-radius:6px;box-shadow:0 6px 18px -8px var(--glow),inset 0 1px 0 rgba(255,255,255,.22)}
+.them .bub{background:var(--bubble-them);border:1px solid var(--line2);border-bottom-left-radius:6px;box-shadow:var(--sh1)}
+.msg.me+.msg.me .bub{border-top-right-radius:6px}.msg.them+.msg.them .bub{border-top-left-radius:6px}
+.msg.me:has(+.msg.me) .bub{border-bottom-right-radius:var(--r-md)}.msg.them:has(+.msg.them) .bub{border-bottom-left-radius:var(--r-md)}
+.meta{font-size:10.5px;letter-spacing:.01em;font-variant-numeric:tabular-nums;margin:4px 10px 0}
+.seen{color:var(--brand)}.seen::before{content:"✓✓";margin-right:3px;letter-spacing:-.15em}
+.notice{background:transparent;border:1px solid var(--line2);color:var(--mute);box-shadow:none;font-weight:600}
+.empty .eic{background:var(--brand-soft);box-shadow:none;border:1px solid var(--line2)}
+.ice button{background:transparent;border-color:var(--line2);box-shadow:none}
+
+/* composer */
+.comp{padding:10px 16px;padding-bottom:max(16px,env(safe-area-inset-bottom));background:none}
+.row{border-radius:28px;padding:6px 6px 6px 8px;background:var(--surf-s);border:1px solid var(--line2);box-shadow:none}
+.row:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+.row .ib.go{width:44px;height:44px;transition:opacity .2s,transform .2s var(--ease)}
+#ta:placeholder-shown~#send:not(:hover){opacity:.4;transform:scale(.92)}
+
+/* states, toasts, panels */
+.radar span{border-color:var(--brand)}
+.toast{border-radius:14px;box-shadow:var(--sh2)}
+#modal{background:rgba(5,8,3,.62)}
+.card{border-radius:var(--r-lg);box-shadow:var(--sh3)}
+.frow{border-radius:var(--r-sm);padding:11px 8px;transition:background .15s}.frow:hover{background:var(--brand-soft)}
+.pf-top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.pf-av{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:24px;font-weight:800;background:linear-gradient(135deg,var(--brand),var(--brand2));color:var(--on);flex:none}
+.pf-id h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}.pf-id small{color:var(--mute);font-weight:600}
+.pf-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf-stat{padding:14px;border-radius:var(--r-sm);background:var(--brand-soft);border:1px solid var(--line)}
+.pf-stat b{display:block;font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.pf-stat span{font-size:12px;color:var(--mute);font-weight:600}
+.pf-bar{margin-top:10px}.pf-bl{font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+.pf-tr{height:6px;border-radius:6px;background:var(--line2);overflow:hidden}.pf-tr i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand2),var(--brand));transition:width .5s var(--ease)}
+@media (max-width:640px){
+  header{padding:6px 12px}
+  #list{padding:18px 12px 10px}
+  .bar .acts2{width:100%;justify-content:flex-end}
+  #modal{align-items:flex-end;padding:0}
+  .card{width:100%;border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:88vh;animation:sheet .3s var(--ease)}
+}
+@keyframes sheet{from{transform:translateY(28px);opacity:0}}
 </style>
 </head>
 <body>
@@ -412,11 +492,12 @@ main{flex:1;position:relative;min-height:0}
   <div class="pill st"><span class="dot" id="dot"></span><span id="cstat">Connecting</span></div>
   <button class="ib" id="thB" aria-label="Switch dark or light mode" title="Dark / light mode"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <button class="ib" id="sndB" aria-label="Toggle message sound" title="Message sound"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0"/></svg></button>
-  <button class="ib" id="abB" aria-label="About us" title="About us"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+  <button class="ib" id="pfB" aria-label="Profile and settings" title="Profile"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
   <button class="ib" id="frB" aria-label="Friends" title="Friends"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.3c2 .7 3.2 2.6 3.2 5.2"/></svg><span class="cnt" id="frCnt" hidden>0</span></button>
   <button class="btn sm" id="hNew" disabled>New chat</button>
 </header>
 
+<div id="net" role="status" aria-live="polite" hidden></div>
 <main>
   <!-- ===== Welcome ===== -->
   <section class="view on" id="v-welcome">
@@ -462,7 +543,7 @@ main{flex:1;position:relative;min-height:0}
           <button class="btn ghost sm dg" id="endB">End chat</button>
         </div>
       </div>
-      <div id="list"><div class="empty" id="emptyS"><div class="eic"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><h4>Say hello</h4><p>Messages here are only visible to the two of you.</p></div></div>
+      <div id="list" role="log" aria-live="polite" aria-label="Conversation"><div class="empty" id="emptyS"><div class="eic"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><h4>Say hello</h4><p>Messages here are only visible to the two of you.</p></div></div>
       <div class="comp">
         <div id="typ"><span class="td"><s></s><s></s><s></s></span><span id="typT"></span></div>
         <div id="rp"><span id="rpT"></span><button id="rpX" aria-label="Cancel reply"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -480,8 +561,8 @@ main{flex:1;position:relative;min-height:0}
     </div>
   </section>
 </main>
-<div id="toasts"></div>
-<div id="modal"><div class="card" id="mc"></div></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="modal"><div class="card" id="mc" role="dialog" aria-modal="true" aria-label="Panel"></div></div>
 
 <script>
 /* splash: works even if Firebase fails to load; tap to skip */
@@ -522,7 +603,7 @@ function dbg(t){const d=$("dbg");console.log("[waisuuu]",t);if(d)d.textContent=n
 window.addEventListener("unhandledrejection",e=>{const r=e.reason||{};dbg("ERROR "+(r.code||r.message||r))});
 function toast(t,k=""){const d=el("div","toast "+k,t);$("toasts").appendChild(d);setTimeout(()=>d.remove(),3800)}
 function show(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v))}
-function setStatus(t,ok){$("cstat").textContent=t;$("dot").classList.toggle("ok",!!ok)}
+function setStatus(t,ok){$("cstat").textContent=t;$("dot").classList.toggle("ok",!!ok);$("dot").parentElement.classList.toggle("okp",!!ok);const n=$("net");n.hidden=!!ok||t==="Connecting";n.textContent=ok?"":"Connection lost. Reconnecting automatically…"}
 function ready(on){["start","hNew"].forEach(i=>$(i).disabled=!on)}
 
 /* ---------- Theme (dark / light) ---------- */
@@ -530,7 +611,7 @@ function applyTheme(t,save){
   document.documentElement.dataset.theme=t;
   $("thB").innerHTML=t==="dark"?ICON.sun:ICON.moon;
   $("thB").title=t==="dark"?"Switch to light mode":"Switch to dark mode";
-  $("metaTheme").setAttribute("content",t==="dark"?"#0B0E08":"#F4F1E8");
+  $("metaTheme").setAttribute("content",t==="dark"?"#0B0F08":"#F2F1E8");
   if(save){try{localStorage.setItem("ratheme",t)}catch{}}
 }
 applyTheme(document.documentElement.dataset.theme||"light",false);
@@ -677,8 +758,8 @@ async function enter(id,resumed){
     const v=s.val();
     if(!s.exists()||v.ended){setEnded(partnerGone?"Your partner disconnected.":"Your partner left the chat.");return}
     typingNow=!!(partner&&v.typing&&v.typing[partner]);showTyping();
-    seenKey=(partner&&v.seen&&v.seen[partner])||"";updSeen();
-    rx=v.reactions||{};renderAllReacts();
+    const sk=(partner&&v.seen&&v.seen[partner])||"";if(sk!==seenKey){seenKey=sk;updSeen()}
+    const rj=JSON.stringify(v.reactions||{});if(rj!==rxJson){rxJson=rj;rx=v.reactions||{};renderAllReacts()}
   }));
   if(partner)chatUnsubs.push(onValue(ref(db,"presence/"+partner),s=>{
     clearTimeout(goneTimer);if(ended)return;
@@ -702,7 +783,7 @@ function setEnded(why){
   $("find").classList.remove("ghost");$("addF").hidden=true;
 }
 /* ---------- typing, seen, reactions ---------- */
-let typingOn=false,typingTimer=null,typingNow=false,seenKey="",lastSeenSent="",rx={};
+let typingOn=false,typingTimer=null,typingNow=false,seenKey="",lastSeenSent="",rx={},rxJson="";
 function setTyping(on){
   if(!cid||ended||on===typingOn)return;typingOn=on;
   set(ref(db,"activeChats/"+cid+"/typing/"+me),on?true:null).catch(()=>{});
@@ -1065,6 +1146,30 @@ function openAbout(){
   m.appendChild(w);$("modal").classList.add("on");cl.focus();
 }
 
+function openProfile(){
+  const m=$("mc");m.innerHTML="";friendsOpen=false;panelOpen=false;
+  const o=ownerUid===me,v=isVer(myStats),w=el("div","pf"),top=el("div","pf-top");
+  top.appendChild(el("div","pf-av",(myName||"A")[0].toUpperCase()));
+  const id=el("div","pf-id"),h=el("h3","",myName||"Anonymous");
+  h.insertAdjacentHTML("beforeend",(o?OWN:"")+(o||v?VSVG:""));
+  id.append(h,el("small","","Session ID "+tag(me)));top.appendChild(id);w.appendChild(top);
+  const st=el("div","pf-stats");
+  [["Messages sent",myStats.msgs||0],["Minutes chatted",myStats.mins||0]].forEach(([l,n])=>{const t=el("div","pf-stat");t.append(el("b","",n),el("span","",l));st.appendChild(t)});
+  w.appendChild(st);
+  w.appendChild(el("div","sec","Verified badge progress"));
+  [["Chat time",myStats.mins||0,VER_MINS,"min"],["Messages",myStats.msgs||0,VER_MSGS,""]].forEach(([l,n,mx,u])=>{
+    const r=el("div","pf-bar"),pc=Math.min(100,Math.round(n/mx*100));
+    r.append(el("div","pf-bl",l+"  "+Math.min(n,mx)+" / "+mx+(u?" "+u:"")));
+    const tr=el("div","pf-tr"),fl=el("i");fl.style.width=pc+"%";tr.appendChild(fl);r.appendChild(tr);w.appendChild(r);
+  });
+  w.appendChild(el("div","sec","Preferences"));
+  const row=el("div","frow"),sb=el("button","btn sm ghost",soundOn?"On":"Off");
+  row.append(el("div","fl","Message sounds"),sb);
+  sb.onclick=()=>{$("sndB").click();sb.textContent=soundOn?"On":"Off"};w.appendChild(row);
+  const ab=el("button","btn ghost","About Stranger Ara");ab.onclick=openAbout;
+  const cl=el("button","btn","Close");cl.onclick=closeModal;
+  w.append(ab,cl);m.appendChild(w);$("modal").classList.add("on");
+}
 async function goHome(why){
   if(homing||!cid)return;
   homing=true;
@@ -1084,7 +1189,7 @@ $("endB").onclick=async()=>{
 $("send").onclick=sendText;
 $("addF").onclick=addFriend;
 $("frB").onclick=openFriends;
-$("abB").onclick=openAbout;
+$("pfB").onclick=openProfile;
 $("abB2").onclick=openAbout;
 $("abB3").onclick=openAbout;
 $("sndB").onclick=()=>{soundOn=!soundOn;$("sndB").innerHTML=soundOn?ICON.bell:ICON.bellOff;if(soundOn)ding("msg")};
@@ -1096,7 +1201,21 @@ $("mic").onclick=startRec;
 $("recX").onclick=()=>cancelRec();
 $("recS").onclick=()=>finishRec(true);
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+let lastFocus=null;
+new MutationObserver(()=>{
+  if($("modal").classList.contains("on")){lastFocus=lastFocus||document.activeElement;const f=$("mc").querySelector("button,a[href]");f&&f.focus()}
+  else if(lastFocus){lastFocus.focus&&lastFocus.focus();lastFocus=null}
+}).observe($("modal"),{attributes:true,attributeFilter:["class"]});
+document.addEventListener("keydown",e=>{
+  if(!$("modal").classList.contains("on"))return;
+  if(e.key==="Escape"){closeModal();return}
+  if(e.key==="Tab"){
+    const f=[...$("mc").querySelectorAll("button:not(:disabled),a[href]")];if(!f.length)return;
+    const a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}
+    else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}
+  }
+});
 $("list").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");
   if(b){const id=b.dataset.id;({reply:setReply,edit:startEdit,del:confirmDelete,react:togglePick})[b.dataset.act](id);return}
