@@ -937,7 +937,7 @@ async function attempt(){
       const mine=q[me]||{g:myGender,w:want,ts:t};
       const list=Object.keys(q).filter(u=>u!==me).sort((a,b)=>q[a].ts-q[b].ts);
       /* opposite gender first; same gender only after 15s */
-      const fine=(a,g)=>!a.w||a.w===g||t-a.ts>=15000;
+      const fine=(a,g)=>!a.w||a.w===g||t-a.ts>=100;
       const can=list.filter(u=>fine(mine,q[u].g)&&fine(q[u],mine.g));
       other=can.find(u=>q[u].g===mine.w)||can[0]||null;
       if(other){delete q[other];delete q[me]}else q[me]=mine;
