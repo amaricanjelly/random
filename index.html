@@ -2029,5 +2029,112 @@ setInterval(async()=>{
   }catch(e){console.warn(e);cid=""}
 },800);
 </script>
+<script type="module" id="ARA-ANIMALS">
+const list=document.getElementById("list");
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const WORDS=`🐱 cat cats kitty kitten billi biral meow বিড়াল
+🐶 dog dogs puppy kukur doggy কুকুর
+🐯 tiger bagh বাঘ
+🦁 lion singho সিংহ
+🐘 elephant hati হাতি
+🐴 horse ghora ঘোড়া
+🐄 cow goru গরু
+🐐 goat chagol ছাগল
+🐑 sheep vera
+🐷 pig piggy
+🐵 monkey banor বানর
+🦍 gorilla
+🐰 rabbit bunny khorgosh খরগোশ
+🐻 bear bhaluk ভালুক
+🐼 panda
+🐨 koala
+🦊 fox sheyal শিয়াল
+🐺 wolf
+🦌 deer horin হরিণ
+🦒 giraffe
+🦓 zebra
+🐪 camel উট
+🦘 kangaroo
+🐭 mouse rat idur ইঁদুর
+🐹 hamster
+🐿️ squirrel kathbirali
+🦇 bat badur
+🐦 bird birds pakhi পাখি
+🦜 parrot tiya
+🦚 peacock moyur ময়ূর
+🦉 owl pecha
+🦅 eagle
+🕊️ dove pigeon kobutor কবুতর
+🦆 duck hash হাঁস
+🐔 chicken hen murgi মুরগি
+🐧 penguin
+🦢 swan
+🦩 flamingo
+🐟 fish mach মাছ
+🐬 dolphin
+🐳 whale
+🦈 shark
+🐙 octopus
+🦀 crab kakra
+🐢 turtle tortoise kochchop
+🐸 frog beng ব্যাঙ
+🐍 snake shap সাপ
+🐊 crocodile kumir কুমির
+🦎 lizard tiktiki
+🦖 dinosaur dino
+🐝 bee moumachi
+🦋 butterfly projapoti প্রজাপতি
+🐞 ladybug
+🐜 ant pipra
+🕷️ spider makorsha
+🐌 snail shamuk
+🦄 unicorn
+🐉 dragon
+🥰 pookie pooky
+💖 love luv valobashi bhalobashi ভালোবাসি
+🌹 rose golap গোলাপ
+💋 kiss muah umma
+🤗 hug hugs
+🍯 honey sweetheart
+👶 baby babu jaan shona সোনা বাবু`.split("\n").map(line=>{const [e,...w]=line.split(" ");return [e,new RegExp("(^|[^\\p{L}\\p{M}])("+w.join("|")+")(?![\\p{L}\\p{M}])","iu")]});
+function pic(e,size){
+  const box=document.createElement("span"),i=new Image();
+  box.style.cssText="position:fixed;z-index:76;pointer-events:none;left:0;top:0;text-align:center;line-height:1;width:"+size+"px;font-size:"+size*.8+"px";
+  i.alt=e;i.style.width="100%";i.onerror=()=>i.replaceWith(e);
+  i.src="https://fonts.gstatic.com/s/e/notoemoji/latest/"+[...e].map(c=>c.codePointAt(0).toString(16)).join("_")+"/512.webp";
+  box.appendChild(i);document.body.appendChild(box);return box;
+}
+let busy=false;
+function show(e){
+  if(calm||busy)return;busy=true;
+  const W=innerWidth,H=innerHeight,big=Math.min(220,W*.55),x=(W-big)/2,y=H*.3;
+  const b=pic(e,big);
+  b.animate([
+    {transform:`translate(${x}px,${H}px) scale(.3)`,opacity:0},
+    {transform:`translate(${x}px,${y}px) scale(1.15) rotate(-6deg)`,opacity:1,offset:.25},
+    {transform:`translate(${x}px,${y+20}px) scale(.95) rotate(6deg)`,offset:.5},
+    {transform:`translate(${x}px,${y}px) scale(1.05) rotate(-4deg)`,opacity:1,offset:.75},
+    {transform:`translate(${x}px,-${big}px) scale(.6)`,opacity:0}
+  ],{duration:2800,easing:"ease-in-out",fill:"both"}).onfinish=()=>{b.remove();busy=false};
+  for(let k=0;k<12;k++){
+    const s=pic(e,30+Math.random()*24),sx=Math.random()*(W-50);
+    s.animate([{transform:`translate(${sx}px,-60px)`},{transform:`translate(${sx+(Math.random()-.5)*120}px,${H+60}px) rotate(${(Math.random()-.5)*360}deg)`}],
+      {duration:2000+Math.random()*1500,delay:Math.random()*700,fill:"both"}).onfinish=()=>s.remove();
+  }
+}
+let cid="",ready=0;
+new MutationObserver(records=>{
+  const c=sessionStorage.getItem("wcid")||"";
+  if(c!==cid){cid=c;ready=Date.now()+1800}
+  if(Date.now()<ready)return;
+  records.forEach(r=>r.addedNodes.forEach(n=>{
+    if(!n.classList?.contains("msg"))return;
+    const bub=n.querySelector(".bub");if(!bub||bub.classList.contains("del"))return;
+    const text=[...bub.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(" ");
+    const hit=WORDS.find(([,re])=>re.test(text));
+    if(hit)show(hit[0]);
+  }));
+}).observe(list,{childList:true});
+</script>
 </body>
 </html>
