@@ -1998,5 +1998,36 @@ new MutationObserver(list=>{
   }));
 }).observe($("list"),{childList:true});
 </script>
+<script type="module" id="ARA-NICK">
+import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,get,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const db=getDatabase(getApp()),list=document.getElementById("list");
+let cid="",offs=[];
+function line(text){
+  const n=document.createElement("div");n.className="notice";n.textContent=text;
+  list.appendChild(n);list.scrollTop=list.scrollHeight;
+}
+function watch(path,say){
+  let old;
+  offs.push(onValue(ref(db,path),s=>{
+    const v=s.val()||"";
+    if(old!==undefined&&v!==old)line(say(v));
+    old=v;
+  },e=>console.warn(e)));
+}
+setInterval(async()=>{
+  const me=getAuth(getApp()).currentUser?.uid,c=sessionStorage.getItem("wcid")||"";
+  if(!me||c===cid)return;
+  cid=c;offs.forEach(u=>u());offs=[];
+  if(!c)return;
+  try{
+    const m=(await get(ref(db,"activeChats/"+c+"/members"))).val()||{},p=Object.keys(m).find(k=>k!==me);
+    if(!p||c!==cid)return;
+    watch("nicks/"+p+"/"+me,v=>v?"✏️ They set your nickname to “"+v+"”":"✏️ They removed your nickname");
+    watch("nicks/"+me+"/"+p,v=>v?"✏️ You set their nickname to “"+v+"”":"✏️ You removed their nickname");
+  }catch(e){console.warn(e);cid=""}
+},800);
+</script>
 </body>
 </html>
