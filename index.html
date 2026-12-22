@@ -914,7 +914,7 @@ $("norm").insertBefore(eb,$("ta"));
 function askWant(){
   const m=$("mc");m.innerHTML="";panelOpen=friendsOpen=false;
   m.append(el("h3","","Who would you like to date?"),el("p","","Choose one. If nobody is free, we will tell you."));
-  [["Female","female"],["Male","male"]].forEach(([l,v])=>btn(m,l,()=>{want=v;closeModal();startSearch()}));
+  [["Female","female"],["Male","male"],["Both (anyone)",""]].forEach(([l,v])=>btn(m,l,()=>{want=v;closeModal();startSearch()}));
   btn(m,"Cancel",closeModal,"ghost");$("modal").classList.add("on");
 }
 async function startSearch(){
@@ -1486,8 +1486,8 @@ async function goHome(why){
 
 /* ---------- Events (bound once) ---------- */
 $("start").onclick=askWant;
-$("hNew").onclick=startSearch;
-$("find").onclick=startSearch;
+$("hNew").onclick=askWant;
+$("find").onclick=askWant;
 $("cancelS").onclick=()=>{stopSearch();show("welcome");ready(connected)};
 $("endB").onclick=async()=>{
   if(ended&&!cid)return;
@@ -1692,6 +1692,7 @@ async function userCard(uid,box){
   box.textContent="";
   const b=(await get(R("bans/"+uid))).val(),on=b&&b.until>now(),c=el("div","",box,"crd");
   el("h3","User ID "+await sidOf(uid),c);
+  const pf=(await get(R("profiles/"+uid))).val()||{};el("p","Name: "+(pf.name||"not set"),c);if(pf.bio)el("p","Bio: "+pf.bio,c,"mut");
   el("p",on?(b.until>=PERM?"Status: permanently banned":"Status: banned until "+new Date(b.until).toLocaleString()):"Status: active",c);
   const act=async(question,fn)=>{if(confirm(question)){await fn();await userCard(uid,box)}};
   el("p","Ban for a time, or forever",c,"mut");
@@ -1759,6 +1760,16 @@ async function panel(){
       const row=el("div","",d,"row2");
       button(row,"Ban or manage",()=>open(u));
       button(row,"Delete photo",async()=>{if(confirm("Delete this photo?")){await remove(R("facePhotos/"+u));d.remove()}},"ghost");
+    }
+  });
+  tab("Users and names",async()=>{
+    const [ids,pr,nk,gd]=await Promise.all(["ids","profiles","nicks","gender"].map(async k=>{try{return (await get(R(k))).val()||{}}catch{el("p","Cannot read "+k+". Check Firebase Rules.",body,"mut");return {}}}));
+    const num=Object.fromEntries(Object.entries(ids).map(([n,u])=>[u,n]));
+    const who=u=>(pr[u]?.name||"No name")+" (ID "+(num[u]||"?")+")";
+    for(const [n,u] of Object.entries(ids)){
+      const d=el("div","",body,"crd");el("b",who(u)+(gd[u]?" · "+gd[u]:""),d);
+      for(const [a,m] of Object.entries(nk))if(m[u])el("p",who(a)+" calls them: "+m[u],d,"mut");
+      button(d,"Ban or manage",()=>open(u),"ghost");
     }
   });
   tab("Find user",find);
@@ -1884,15 +1895,17 @@ async function view(u){
   el("div",title[0].toUpperCase(),c,"av3");
   el("p",title+(d.name&&nicks[u]?" ("+d.name+")":""),c,"bio").style.fontWeight="800";
   el("p",d.bio||"No bio yet.",c,"bio");
+  get(R("nicks/"+u+"/"+me)).then(x=>{if(x.val()){const t=el("p","They call you: "+x.val(),null,"bio");c.querySelector(".av3").after(t)}}).catch(()=>{});
   LINKS.forEach(([k,l,base])=>{
     if(!OK.test(d[k]||""))return;
     const a=el("a","",c,"soc-in");icon(a,k);el("span",l+" · "+d[k],a);
     a.href=base+d[k];a.target="_blank";a.rel="noopener noreferrer";
   });
-  const nick=field(c,"Nickname","Only you can see this",nicks[u],20,false,"Give a nickname");
+  const nick=field(c,"Nickname","They can see the nickname you give them",nicks[u],20,false,"Give a nickname");
   const bar=el("div","",c,"acts3");
   btn(bar,"Close",()=>c.parentElement.remove(),"ghost");
   btn(bar,"Save nickname",async()=>{
+    if(window.araBad?.(nick.value))return el("p","Please remove abusive words.",c);
     try{await set(R("nicks/"+me+"/"+u),nick.value.trim()||null);c.parentElement.remove()}
     catch(e){el("p","Could not save: "+(e.code||e.message),c)}
   });
@@ -1916,6 +1929,74 @@ onAuthStateChanged(getAuth(getApp()),u=>{
     if(n&&$("pname").textContent!==n)$("pname").textContent=n;
   },800);
 });
+</script>
+<style>
+.rxpick{gap:4px;padding:7px 10px;max-width:100%;flex-wrap:wrap;border-radius:28px;backdrop-filter:blur(12px);animation:rxin .28s cubic-bezier(.2,1.6,.4,1)}
+.rxpick button{animation:rxin .4s cubic-bezier(.2,1.8,.4,1) backwards}
+.rxpick button:nth-child(2){animation-delay:.03s}.rxpick button:nth-child(3){animation-delay:.06s}.rxpick button:nth-child(4){animation-delay:.09s}.rxpick button:nth-child(5){animation-delay:.12s}.rxpick button:nth-child(n+6){animation-delay:.15s}
+.rxpick button:hover,.rxpick button:active{transform:scale(1.45) translateY(-6px)}
+.rxpick .ae{width:34px;height:34px}
+.rxc{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;animation:rxin .35s cubic-bezier(.2,1.8,.4,1)}
+@keyframes rxin{from{opacity:0;transform:scale(.3) translateY(10px)}}
+#qe{display:flex;justify-content:space-between;padding:0 8px 6px}
+#qe button{padding:4px;border-radius:50%}#qe button:active{transform:scale(1.4)}#qe .ae{width:32px;height:32px}
+.fly{position:fixed;z-index:75;pointer-events:none;width:44px;height:44px;font-size:36px;line-height:44px;text-align:center}
+#emo emoji-picker{--border-radius:20px;--indicator-color:var(--brand);--border-color:var(--line2);animation:rxin .25s}
+</style>
+<script type="module" id="ARA-FX">
+import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getDatabase,ref,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const db=getDatabase(getApp()),$=id=>document.getElementById(id);
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function emo(e){
+  const i=new Image();i.className="ae";i.alt=e;
+  i.onerror=()=>i.replaceWith(document.createTextNode(e));
+  i.src="https://fonts.gstatic.com/s/e/notoemoji/latest/"+[...e].map(c=>c.codePointAt(0).toString(16)).join("_")+"/512.webp";
+  return i;
+}
+function burst(e,from){
+  if(calm||!from||document.querySelectorAll(".fly").length>40)return;
+  const r=from.getBoundingClientRect(),x=r.left+r.width/2-22,y=r.top+r.height/2-22;
+  for(let k=0;k<14;k++){
+    const s=document.createElement("span");s.className="fly";s.appendChild(emo(e)).style.cssText="width:100%;height:100%";
+    s.style.left=x+"px";s.style.top=y+"px";document.body.appendChild(s);
+    const dx=(Math.random()-.5)*260,up=140+Math.random()*260,size=.5+Math.random()*.9;
+    s.animate([
+      {transform:"translate(0,0) scale(.2)",opacity:1},
+      {transform:`translate(${dx*.6}px,${-up}px) scale(${size}) rotate(${dx/6}deg)`,opacity:1,offset:.6},
+      {transform:`translate(${dx}px,${-up-60}px) scale(${size*.7}) rotate(${dx/3}deg)`,opacity:0}
+    ],{duration:1300+Math.random()*900,delay:k*35,easing:"cubic-bezier(.2,.7,.3,1)",fill:"both"}).onfinish=()=>s.remove();
+  }
+}
+const bar=document.createElement("div");bar.id="qe";
+["❤️","😂","😍","😘","🥰","🔥","🌹"].forEach(e=>{
+  const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Send "+e);b.appendChild(emo(e));
+  b.onpointerdown=ev=>ev.preventDefault();
+  b.onclick=()=>{const t=$("ta");if(t.disabled)return;const draft=t.value;t.value=e;$("send").click();t.value=draft};
+  bar.appendChild(b);
+});
+$("norm").before(bar);
+let cid="",off=null,ready=0;
+setInterval(()=>{
+  const c=sessionStorage.getItem("wcid")||"";
+  if(c===cid)return;
+  cid=c;off?.();off=null;ready=Date.now()+1800;
+  if(!c)return;
+  let old=null;
+  off=onValue(ref(db,"activeChats/"+c+"/reactions"),s=>{
+    const now=s.val()||{};
+    if(old)for(const m in now)for(const u in now[m])if(old[m]?.[u]!==now[m][u]){const n=$("m-"+m);burst(now[m][u],n?.querySelector(".bub"))}
+    old=now;
+  },()=>{});
+},400);
+new MutationObserver(list=>{
+  if(Date.now()<ready)return;
+  list.forEach(r=>r.addedNodes.forEach(n=>{
+    if(!n.classList?.contains("msg"))return;
+    const big=n.querySelector(".bub.big");
+    if(big){const i=big.querySelector("img,.ae-t");burst(i?.alt||i?.textContent,big)}
+  }));
+}).observe($("list"),{childList:true});
 </script>
 </body>
 </html>
