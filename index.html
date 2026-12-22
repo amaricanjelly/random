@@ -551,6 +551,22 @@ header .ib{width:42px;height:42px}.logo{font-size:16px}.logo .wm{display:inline}
 #emo{left:8px;right:8px;transform:none}emoji-picker{width:100%}
 }
 </style>
+<style id="pro-ui">
+.pov .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:-8px}.pov .two .btn{text-decoration:none;font-size:12.5px;padding:9px 6px}
+.pov{backdrop-filter:blur(6px)}
+.pov .card{width:min(100%,420px);max-height:90vh;overflow:auto;gap:14px;padding:0 20px}
+.pov .card>*{flex:none}
+.pov h3{position:sticky;top:0;background:var(--surf-s);padding:18px 0 10px;margin:0;z-index:1}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--ink2)}
+.fld small{font-weight:500;color:var(--mute)}.pov textarea{min-height:84px;resize:vertical}
+.soc-in{display:flex;align-items:center;gap:10px}.soc-in i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:19px;flex:none}
+.ig{background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)}.tt{background:#000}.tg{background:#229ED9}.yt{background:#E00}.fb{background:#1877F2}
+.pov .acts3{position:sticky;bottom:0;background:var(--surf-s);padding:10px 0 18px;display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.pov .av3{width:76px;height:76px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:30px;font-weight:800;color:var(--on);background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.pov .bio{text-align:center;color:var(--ink2)}
+.pov a.soc-in{padding:8px;border:1px solid var(--line2);border-radius:16px;text-decoration:none;font-weight:700;color:var(--ink)}
+@media (max-width:640px){.pov{align-items:flex-end;padding:0}.pov .card{width:100%;border-radius:24px 24px 0 0}}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -1813,40 +1829,73 @@ async function load(u){
 }
 window.araName=u=>{if(nicks[u])return nicks[u];if(!(u in cache))load(u);return cache[u]?.name||""};
 
+const ICON={ig:"instagram",tt:"tiktok",tg:"telegram",yt:"youtube",fb:"facebook"};
+const field=(c,label,hint,value,max,area,ph)=>{const w=el("label",label,c,"fld"),i=input(w,ph,value,max,area);i.setAttribute("aria-label",label);if(hint)el("small",hint,w);return i};
+const icon=(p,k)=>el("i","",p,"fa-brands fa-"+ICON[k]+" "+k);
+const HOME={ig:"https://www.instagram.com/",tt:"https://www.tiktok.com/profile",tg:"https://web.telegram.org/",yt:"https://www.youtube.com/",fb:"https://www.facebook.com/me"};
+const HOST={ig:["instagram.com"],tt:["tiktok.com"],tg:["t.me","telegram.me"],yt:["youtube.com"],fb:["facebook.com","fb.com"]};
+function parse(k,raw){
+  let t=raw.trim();if(!t)return "";
+  if(t.includes("/")){
+    try{
+      const u=new URL(/^https?:/i.test(t)?t:"https://"+t);
+      if(!HOST[k].includes(u.hostname.replace(/^(www|m|web)\./,"")))return null;
+      const seg=u.pathname.split("/").filter(Boolean)[0]||"";
+      if(k==="yt"&&!seg.startsWith("@"))return null;
+      t=seg==="profile.php"?u.searchParams.get("id")||"":seg;
+    }catch{return null}
+  }
+  t=t.replace(/^@/,"");return OK.test(t)?t:null;
+}
 async function editMine(){
   delete cache[me];const d=await load(me),c=sheet("Edit my profile");
-  const name=input(c,"Your name",d.name,20),bio=input(c,"Bio",d.bio,160,true);
-  el("p","Add your username only (not the full link). Anyone you chat with can see these.",c);
-  const f=LINKS.map(([k,l])=>[k,l,input(c,l+" username",d[k],80)]);
-  const msg=el("p","",c);
-  btn(c,"Save",async()=>{
+  const name=field(c,"Your name","Others will see this name",d.name,20,false,"e.g. Ara");
+  const bio=field(c,"About you (bio)","",d.bio,160,true,"Write 1 or 2 lines about yourself");
+  const count=el("small","",bio.parentElement),upd=()=>count.textContent=bio.value.length+" / 160";bio.oninput=upd;upd();
+  const h=el("div","Social links (optional)",c,"fld");el("small","Type or paste your link. Or open the app, copy your profile link, come back and paste. People you chat with can see it.",h);
+  const f=LINKS.map(([k,l])=>{const r=el("div","",c,"soc-in");icon(r,k);const i=input(r,l+" link or username",d[k],200);
+    const two=el("div","",c,"two");
+    const a=el("a","1. Open "+l,two,"btn ghost sm");a.href=HOME[k];a.target="_blank";a.rel="noopener noreferrer";
+    btn(two,"2. Paste my link",async()=>{
+      try{const u=parse(k,await navigator.clipboard.readText());if(!u)throw 0;i.value=u;msg.textContent=l+" added. Now press Save profile."}
+      catch{i.focus();msg.textContent="Copy your "+l+" profile link, then long-press the box and paste it."}
+      msg.scrollIntoView({block:"nearest"});
+    },"ghost sm");
+    return [k,l,i]});
+  const msg=el("p","",c);msg.setAttribute("role","alert");
+  const bar=el("div","",c,"acts3");
+  btn(bar,"Cancel",()=>c.parentElement.remove(),"ghost");
+  btn(bar,"Save profile",async()=>{
     const v={name:name.value.trim(),bio:bio.value.trim()};
-    if(/ara\s*ceo|owner|admin/i.test(v.name))return msg.textContent="This name is reserved.";
-    if(window.araBad?.(v.name+" "+v.bio))return msg.textContent="Please remove abusive words.";
+    const fail=t=>{msg.textContent=t;msg.scrollIntoView({block:"center"})};
+    if(/ara\s*ceo|owner|admin/i.test(v.name))return fail("This name is reserved.");
+    if(window.araBad?.(v.name+" "+v.bio))return fail("Please remove abusive words.");
     for(const [k,l,i] of f){
-      const u=i.value.trim().replace(/[?#].*$/,"").replace(/\/+$/,"").split("/").pop().replace(/^@/,"");
-      if(u&&!OK.test(u))return msg.textContent=l+" username is not valid.";
+      const u=parse(k,i.value);
+      if(u===null)return fail(l+" link is not valid.");
       v[k]=u;
     }
     try{await set(R("profiles/"+me),v);cache[me]=v;c.parentElement.remove()}
-    catch(e){msg.textContent="Could not save: "+(e.code||e.message)}
+    catch(e){fail("Could not save: "+(e.code||e.message))}
   });
-  btn(c,"Close",()=>c.parentElement.remove(),"ghost");
 }
 async function view(u){
-  delete cache[u];const d=await load(u),c=sheet(nicks[u]||d.name||"Stranger");
-  if(d.name&&nicks[u])el("p","Their name: "+d.name,c);
-  el("p",d.bio||"No bio yet.",c);
+  delete cache[u];const d=await load(u),title=nicks[u]||d.name||"Stranger",c=sheet("Profile");
+  el("div",title[0].toUpperCase(),c,"av3");
+  el("p",title+(d.name&&nicks[u]?" ("+d.name+")":""),c,"bio").style.fontWeight="800";
+  el("p",d.bio||"No bio yet.",c,"bio");
   LINKS.forEach(([k,l,base])=>{
     if(!OK.test(d[k]||""))return;
-    const a=el("a",l+": "+d[k],c,"btn ghost");a.href=base+d[k];a.target="_blank";a.rel="noopener noreferrer";
+    const a=el("a","",c,"soc-in");icon(a,k);el("span",l+" · "+d[k],a);
+    a.href=base+d[k];a.target="_blank";a.rel="noopener noreferrer";
   });
-  const nick=input(c,"Nickname (only you can see it)",nicks[u],20);
-  btn(c,"Save nickname",async()=>{
-    try{const v=nick.value.trim();await set(R("nicks/"+me+"/"+u),v||null);c.parentElement.remove()}
+  const nick=field(c,"Nickname","Only you can see this",nicks[u],20,false,"Give a nickname");
+  const bar=el("div","",c,"acts3");
+  btn(bar,"Close",()=>c.parentElement.remove(),"ghost");
+  btn(bar,"Save nickname",async()=>{
+    try{await set(R("nicks/"+me+"/"+u),nick.value.trim()||null);c.parentElement.remove()}
     catch(e){el("p","Could not save: "+(e.code||e.message),c)}
   });
-  btn(c,"Close",()=>c.parentElement.remove(),"ghost");
 }
 window.araView=view;
 const partner=async()=>{
