@@ -537,6 +537,20 @@ body.away #list,body.away #mc img{filter:blur(16px)}
 @keyframes fall{to{transform:translate(60px,110vh) rotate(540deg)}}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style id="fix1">
+#wm{display:none!important}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+@media (max-width:640px){
+header{gap:4px;padding-left:8px;padding-right:8px}header .pill,#sndB,#hNew{display:none!important}
+header .ib{width:42px;height:42px}.logo{font-size:16px}.logo .wm{display:inline}
+.shell{max-width:100%}.bar{padding:8px 10px;gap:8px}
+.bar .acts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));width:100%;gap:6px}
+.bar .acts2 .btn{padding:10px 4px;font-size:13px;white-space:nowrap}.bar .acts2 .btn[hidden]{display:none}
+#list{padding:14px 10px}.bub{font-size:16px}.msg{max-width:88%}.acts button{font-size:12.5px;padding:5px 10px}.player{min-width:190px}
+.comp{padding-left:8px;padding-right:8px}.row .ib{width:40px;height:40px}#ta{min-width:0;font-size:16px}
+#emo{left:8px;right:8px;transform:none}emoji-picker{width:100%}
+}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -1670,7 +1684,7 @@ async function userCard(uid,box){
   el("p","Owner controls",c,"mut");
   const x=el("div","",c,"row2");
   for(const [path,label] of [["fav","Favorite badge"],["exempt","Bad-word ban off"]]){
-    const v=(await get(R(path+"/"+uid))).val();
+    let v;try{v=(await get(R(path+"/"+uid))).val()}catch{el("p",label+": Firebase Rules-e \""+path+"\" add kora hoyni",x,"mut");continue}
     button(x,label+(v?": ON":": OFF"),async()=>{await set(R(path+"/"+uid),v?null:true);await userCard(uid,box)},"ghost");
   }
   el("p","Meta badge",c,"mut");
@@ -1771,4 +1785,3 @@ onAuthStateChanged(getAuth(getApp()),u=>{
 <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1.21.3/index.js"></script>
 </body>
 </html>
-
