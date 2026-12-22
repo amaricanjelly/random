@@ -2096,7 +2096,70 @@ const WORDS=`🐱 cat cats kitty kitten billi biral meow বিড়াল
 💋 kiss muah umma
 🤗 hug hugs
 🍯 honey sweetheart
-👶 baby babu jaan shona সোনা বাবু`.split("\n").map(line=>{const [e,...w]=line.split(" ");return [e,new RegExp("(^|[^\\p{L}\\p{M}])("+w.join("|")+")(?![\\p{L}\\p{M}])","iu")]});
+👶 baby babu jaan shona সোনা বাবু
+🍚 rice bhat ভাত
+🍛 biryani biriyani curry tehari khichuri বিরিয়ানি খিচুড়ি তরকারি
+🍗 chickenfry roast kebab মাংস mangsho meat
+🥩 beef steak mutton
+🍤 shrimp prawn chingri চিংড়ি
+🥚 egg eggs ডিম
+🍳 omelette omlet
+🍞 bread pauruti পাউরুটি
+🫓 roti paratha porota chapati naan রুটি পরোটা
+🧀 cheese
+🍔 burger
+🍟 fries
+🍕 pizza
+🌭 hotdog sausage
+🥪 sandwich
+🌮 taco
+🌯 wrap shawarma roll
+🥗 salad
+🍝 pasta spaghetti
+🍜 noodles ramen নুডলস
+🍲 soup সুপ
+🍣 sushi
+🥟 momo dumpling মোমো
+🥘 haleem হালিম
+🧆 singara samosa puri fuchka phuchka chotpoti ফুচকা চটপটি সিঙ্গারা
+🍿 popcorn
+🍫 chocolate choco চকলেট
+🍬 candy toffee
+🍭 lollipop
+🍩 donut doughnut
+🍪 cookie cookies biscuit
+🎂 cake কেক
+🧁 cupcake
+🥧 pie
+🍦 icecream kulfi আইসক্রিম
+🍮 pudding firni payesh পায়েস
+🍡 mishti sweets rosogolla roshogolla মিষ্টি
+🥛 milk dudh দুধ
+☕ coffee tea cha কফি চা
+🧃 juice জুস
+🥤 cola coke pepsi drink lassi
+🍎 apple আপেল
+🍌 banana kola কলা
+🥭 mango aam আম
+🍊 orange komola কমলা
+🍇 grape grapes angur আঙুর
+🍉 watermelon tormuj তরমুজ
+🍓 strawberry
+🍍 pineapple anarosh আনারস
+🥥 coconut narikel নারিকেল
+🍋 lemon lebu লেবু
+🍒 cherry
+🍑 peach
+🍐 pear guava peyara পেয়ারা
+🥝 kiwi
+🍅 tomato টমেটো
+🥔 potato alu আলু
+🥕 carrot gajor গাজর
+🌽 corn bhutta ভুট্টা
+🍆 begun brinjal বেগুন
+🥒 cucumber shosha শসা
+🌶️ chili morich jhal মরিচ
+🍴 food khabar খাবার`.split("\n").map(line=>{const [e,...w]=line.split(" ");return [e,new RegExp("(^|[^\\p{L}\\p{M}])("+w.join("|")+")(?![\\p{L}\\p{M}])","iu")]});
 function pic(e,size){
   const box=document.createElement("span"),i=new Image();
   box.style.cssText="position:fixed;z-index:76;pointer-events:none;left:0;top:0;text-align:center;line-height:1;width:"+size+"px;font-size:"+size*.8+"px";
