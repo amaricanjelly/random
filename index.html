@@ -1148,6 +1148,7 @@ function addMsg(id,m){
   const a=el("div","acts");
   const add=(act,label)=>{const x=el("button","",label);x.dataset.act=act;x.dataset.id=id;a.appendChild(x)};
   if(!m.deleted){add("reply","Reply");add("react","React")}
+  if(!m.deleted&&m.type!=="voice"&&m.type!=="photo")add("copy","Copy");
   if(mine&&!m.deleted&&m.type!=="voice"&&m.type!=="photo")add("edit","Edit");
   add("del","Delete");
   meta.appendChild(a);n.appendChild(meta);
@@ -1231,6 +1232,16 @@ async function sendText(){
     if(e.code==="PERMISSION_DENIED")setEnded("This chat has ended.");
     else toast("Message failed to send: "+(e.code||e.message),"err");
   }
+}
+async function copyText(id){
+  const m=msgs.get(id);if(!m||!m.text)return;
+  try{await navigator.clipboard.writeText(m.text)}
+  catch{
+    const t=document.createElement("textarea");t.value=m.text;document.body.appendChild(t);t.select();
+    const ok=document.execCommand("copy");t.remove();
+    if(!ok)return toast("Could not copy","err");
+  }
+  toast("Copied");
 }
 function setReply(id){
   const m=msgs.get(id);if(!m)return;
@@ -1573,7 +1584,7 @@ document.addEventListener("keydown",e=>{
 });
 $("list").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");
-  if(b){const id=b.dataset.id;({reply:setReply,edit:startEdit,del:confirmDelete,react:togglePick})[b.dataset.act](id);return}
+  if(b){const id=b.dataset.id;({reply:setReply,edit:startEdit,del:confirmDelete,react:togglePick,copy:copyText})[b.dataset.act](id);return}
   const rb=e.target.closest("[data-rx]");
   if(rb){reactTo(rb.dataset.id,rb.dataset.rx);return}
   const q=e.target.closest(".quote");
