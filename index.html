@@ -2270,5 +2270,22 @@ new MutationObserver(records=>{
   }));
 }).observe(list,{childList:true});
 </script>
+ <script type="module" id="ARA-TOGGLE">
+const bar=document.getElementById("qe"),comp=document.querySelector(".comp");
+const tg=document.createElement("button");
+tg.type="button";
+tg.style.cssText="position:absolute;top:4px;right:16px;width:34px;height:34px;border-radius:50%;background:var(--surf-s);border:1px solid var(--line2);box-shadow:var(--sh1);font-size:17px;display:grid;place-items:center;z-index:2";
+function set(open){
+  bar.hidden=!open;
+  tg.textContent=open?"✕":"💖";
+  tg.setAttribute("aria-label",open?"Hide stickers":"Show stickers");
+  tg.setAttribute("aria-expanded",String(open));
+}
+tg.onpointerdown=e=>e.preventDefault();
+tg.onclick=()=>set(bar.hidden);
+comp.style.position="relative";
+comp.appendChild(tg);
+set(false);
+</script>
 </body>
 </html>
