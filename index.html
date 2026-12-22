@@ -937,7 +937,7 @@ async function attempt(){
       const mine=q[me]||{g:myGender,w:want,ts:t};
       const list=Object.keys(q).filter(u=>u!==me).sort((a,b)=>q[a].ts-q[b].ts);
       /* opposite gender first; same gender only after 15s */
-      const fine=(a,g)=>!a.w||a.w===g||t-a.ts>=100;
+      const fine=(a,g)=>!a.w||a.w===g||t-a.ts>=15000;
       const can=list.filter(u=>fine(mine,q[u].g)&&fine(q[u],mine.g));
       other=can.find(u=>q[u].g===mine.w)||can[0]||null;
       if(other){delete q[other];delete q[me]}else q[me]=mine;
@@ -1399,7 +1399,8 @@ function renderFriends(){
   const sec=t=>m.appendChild(el("div","sec",t));
   const row=(id,sub,btns)=>{
     const r=el("div","frow"),l=el("div","fl");
-    l.append(el("span","dot"+(onlineSet.has(id)?" ok":"")),el("span","",nameOf(id)));
+    l.append(el("span","dot"+(onlineSet.has(id)?" ok":"")),el("span","",window.araName?.(id)||nameOf(id)));
+    l.style.cursor="pointer";l.onclick=()=>window.araView?.(id);
     get(ref(db,"bans/"+id+"/until")).then(x=>{if(x.val()>Date.now())l.append(el("span","bnd","Banned"))}).catch(()=>{});
     if(sub)l.appendChild(el("small","",sub));
     const b=el("div","fb");
@@ -1552,6 +1553,7 @@ const field=(p,type,ph)=>{const i=el(type==="area"?"textarea":"input","",p,"inp"
 /* bad words */
 const WORDS=[/^(mother)?f+(u+c*|a*c+)k+(er|ing|ed|u)?$/,/^mada?r?(ch|x|s)o?[dt]+$/,/^(mg|bc|mc)$/,/^(bain?|ban)(ch|x)o?[dt]+$/,/^(boka)?(ch|x)(u|o)d(a|i|ir)?$/,/^(khanki|khanky|magi|magir|harami|bitch|bastard|asshole|bal)$/];
 const PHRASES=/sudanir ?pua|magir ?(cele|chele|pola|pot|put)|(kuttar|shuorer|suorer) ?(baccha|bacha)|মাদারচোদ|বাইনচোদ|খানকি|মাগি|চুদ/;
+window.araBad=isBad;
 function isBad(text){
   const low=text.toLowerCase().replace(/[4@]/g,"a").replace(/\$/g,"s").replace(/0/g,"o").replace(/[1!]/g,"i").replace(/3/g,"e");
   const j=low.split(/\s+/).map(w=>w.replace(/[^a-z\u0980-\u09ff]/g,"")).filter(Boolean).join(" ").replace(/\b([a-z]) (?=[a-z]\b)/g,"$1");
@@ -1783,5 +1785,88 @@ onAuthStateChanged(getAuth(getApp()),u=>{
 });
 </script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1.21.3/index.js"></script>
+<style>
+.pov{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.pov .card{display:flex;flex-direction:column;gap:8px}
+.pov input,.pov textarea{width:100%;padding:11px;border-radius:12px;border:1px solid var(--line2);background:var(--surf-s);color:var(--ink);font-family:inherit;font-size:16px}
+.pov p{margin:0;white-space:pre-wrap;word-break:break-word}.pov .btn{margin:0}
+</style>
+<script type="module" id="ARA-PROFILE">
+import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,get,set,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const db=getDatabase(getApp()),$=id=>document.getElementById(id),R=p=>ref(db,p);
+const LINKS=[["ig","Instagram","https://www.instagram.com/"],["tt","TikTok","https://www.tiktok.com/@"],["tg","Telegram","https://t.me/"],["yt","YouTube","https://www.youtube.com/@"],["fb","Facebook","https://www.facebook.com/"]];
+const OK=/^[A-Za-z0-9._-]{2,50}$/;
+let me,nicks={};const cache={};
+const el=(t,x,p,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;if(p)p.appendChild(e);return e};
+function sheet(title){
+  document.querySelector(".pov")?.remove();
+  const o=el("div","",document.body,"pov"),c=el("div","",o,"card");el("h3",title,c);
+  o.onclick=e=>{if(e.target===o)o.remove()};return c;
+}
+const btn=(p,t,fn,c)=>{const b=el("button",t,p,"btn"+(c?" "+c:""));b.onclick=fn;return b};
+const input=(p,label,value,max,area)=>{const i=el(area?"textarea":"input","",p);i.placeholder=label;i.setAttribute("aria-label",label);i.maxLength=max;i.value=value||"";return i};
+async function load(u){
+  if(!(u in cache)){cache[u]={};try{cache[u]=(await get(R("profiles/"+u))).val()||{}}catch(e){console.warn(e)}}
+  return cache[u];
+}
+window.araName=u=>{if(nicks[u])return nicks[u];if(!(u in cache))load(u);return cache[u]?.name||""};
+
+async function editMine(){
+  delete cache[me];const d=await load(me),c=sheet("Edit my profile");
+  const name=input(c,"Your name",d.name,20),bio=input(c,"Bio",d.bio,160,true);
+  el("p","Add your username only (not the full link). Anyone you chat with can see these.",c);
+  const f=LINKS.map(([k,l])=>[k,l,input(c,l+" username",d[k],80)]);
+  const msg=el("p","",c);
+  btn(c,"Save",async()=>{
+    const v={name:name.value.trim(),bio:bio.value.trim()};
+    if(/ara\s*ceo|owner|admin/i.test(v.name))return msg.textContent="This name is reserved.";
+    if(window.araBad?.(v.name+" "+v.bio))return msg.textContent="Please remove abusive words.";
+    for(const [k,l,i] of f){
+      const u=i.value.trim().replace(/[?#].*$/,"").replace(/\/+$/,"").split("/").pop().replace(/^@/,"");
+      if(u&&!OK.test(u))return msg.textContent=l+" username is not valid.";
+      v[k]=u;
+    }
+    try{await set(R("profiles/"+me),v);cache[me]=v;c.parentElement.remove()}
+    catch(e){msg.textContent="Could not save: "+(e.code||e.message)}
+  });
+  btn(c,"Close",()=>c.parentElement.remove(),"ghost");
+}
+async function view(u){
+  delete cache[u];const d=await load(u),c=sheet(nicks[u]||d.name||"Stranger");
+  if(d.name&&nicks[u])el("p","Their name: "+d.name,c);
+  el("p",d.bio||"No bio yet.",c);
+  LINKS.forEach(([k,l,base])=>{
+    if(!OK.test(d[k]||""))return;
+    const a=el("a",l+": "+d[k],c,"btn ghost");a.href=base+d[k];a.target="_blank";a.rel="noopener noreferrer";
+  });
+  const nick=input(c,"Nickname (only you can see it)",nicks[u],20);
+  btn(c,"Save nickname",async()=>{
+    try{const v=nick.value.trim();await set(R("nicks/"+me+"/"+u),v||null);c.parentElement.remove()}
+    catch(e){el("p","Could not save: "+(e.code||e.message),c)}
+  });
+  btn(c,"Close",()=>c.parentElement.remove(),"ghost");
+}
+window.araView=view;
+const partner=async()=>{
+  const cid=sessionStorage.getItem("wcid");if(!cid)return;
+  return Object.keys((await get(R("activeChats/"+cid+"/members"))).val()||{}).find(k=>k!==me);
+};
+const pb=el("button","Profile",document.querySelector(".bar .acts2"),"btn ghost sm");
+pb.onclick=async()=>{const p=await partner();if(p)view(p)};
+$("pfB").addEventListener("click",()=>btn($("mc"),"Edit name, bio and links",editMine));
+onAuthStateChanged(getAuth(getApp()),u=>{
+  if(!u)return;me=u.uid;
+  onValue(R("nicks/"+me),s=>nicks=s.val()||{},()=>{});
+  let cid="",p="";
+  setInterval(async()=>{
+    const c=sessionStorage.getItem("wcid")||"";
+    if(c!==cid){cid=c;p="";if(c)p=await partner().catch(()=>"")||""}
+    const n=p&&window.araName(p);
+    if(n&&$("pname").textContent!==n)$("pname").textContent=n;
+  },800);
+});
+</script>
 </body>
 </html>
