@@ -2271,6 +2271,31 @@ new MutationObserver(records=>{
 }).observe(list,{childList:true});
 </script>
  <script type="module" id="ARA-TOGGLE">
+  <style>
+#qeT{position:absolute;top:6px;right:18px;z-index:2;display:flex;align-items:center;gap:8px;padding:0;font-size:12px;font-weight:700;color:var(--mute)}
+#qeT i{width:40px;height:22px;border-radius:99px;background:var(--line2);position:relative;transition:background .25s}
+#qeT i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+#qeT[aria-checked="true"]{color:var(--brand)}
+#qeT[aria-checked="true"] i{background:var(--brand)}
+#qeT[aria-checked="true"] i::after{transform:translateX(18px)}
+</style>
+<script type="module" id="ARA-TOGGLE">
+const bar=document.getElementById("qe"),comp=document.querySelector(".comp");
+const tg=document.createElement("button");
+tg.type="button";
+tg.id="qeT";
+tg.setAttribute("role","switch");
+tg.innerHTML="<span>Stickers</span><i></i>";
+function set(open){
+  bar.hidden=!open;
+  tg.setAttribute("aria-checked",String(open));
+}
+tg.onpointerdown=e=>e.preventDefault();
+tg.onclick=()=>set(bar.hidden);
+comp.style.position="relative";
+comp.appendChild(tg);
+set(false);
+</script>
 const bar=document.getElementById("qe"),comp=document.querySelector(".comp");
 const tg=document.createElement("button");
 tg.type="button";
