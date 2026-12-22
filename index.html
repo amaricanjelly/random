@@ -567,6 +567,12 @@ header .ib{width:42px;height:42px}.logo{font-size:16px}.logo .wm{display:inline}
 .pov a.soc-in{padding:8px;border:1px solid var(--line2);border-radius:16px;text-decoration:none;font-weight:700;color:var(--ink)}
 @media (max-width:640px){.pov{align-items:flex-end;padding:0}.pov .card{width:100%;border-radius:24px 24px 0 0}}
 </style>
+<style id="sticker">
+.appst{position:fixed;left:50%;top:45%;z-index:77;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 30px;border-radius:30px;background:#fff;color:#C2255C;border:6px solid #FFB3CD;box-shadow:0 14px 34px rgba(0,0,0,.4);text-transform:capitalize;font-size:18px}.appst i,.appst span{font-size:72px;font-style:normal;line-height:1.1}.appst i{font-style:normal}
+.stk img,.fly img,.big .ae,#qe .ae,.rxpick .ae{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+.big .ae{width:112px;height:112px;animation:slap .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes slap{from{transform:scale(1.8) rotate(-14deg);opacity:0}}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -2160,8 +2166,19 @@ const WORDS=`🐱 cat cats kitty kitten billi biral meow বিড়াল
 🥒 cucumber shosha শসা
 🌶️ chili morich jhal মরিচ
 🍴 food khabar খাবার`.split("\n").map(line=>{const [e,...w]=line.split(" ");return [e,new RegExp("(^|[^\\p{L}\\p{M}])("+w.join("|")+")(?![\\p{L}\\p{M}])","iu")]});
+const APPS="instagram:insta|ig,tiktok,telegram,youtube:yt,facebook:fb,whatsapp,facebook-messenger:messenger,snapchat:snap,discord,x-twitter:twitter,reddit,pinterest,linkedin,spotify,google,apple:iphone,android,chrome,steam,playstation:ps4|ps5,xbox,twitch,github,viber,skype".split(",").map(x=>{const [icon,alias]=x.split(":");return [icon,icon.replace("x-","").replace("facebook-","")+(alias?"|"+alias:"")]})
+  .concat(["free fire|freefire","pubg","bgmi","minecraft","roblox","ludo","carrom","clash of clans|coc","clash royale","valorant","fortnite","gta","call of duty|cod","fifa|efootball","candy crush","subway surfers","mobile legends|mlbb","among us","chess","netflix","imo","zoom","capcut","canva","chatgpt","bkash","nagad","game|gaming","app"].map(w=>["",w]))
+  .map(([icon,w])=>[icon,new RegExp("(^|[^\\p{L}\\p{N}])("+w+")(?![\\p{L}\\p{N}])","iu")]);
+function showApp(icon,name){
+  if(calm||busy)return;busy=true;
+  const d=document.createElement("div"),i=document.createElement(icon?"i":"span"),t=document.createElement("b");
+  if(icon)i.className="fa-brands fa-"+icon;else i.textContent="🎮";
+  t.textContent=name;d.className="appst";d.append(i,t);document.body.appendChild(d);
+  d.animate([{transform:"translate(-50%,-50%) scale(0) rotate(-25deg)"},{transform:"translate(-50%,-50%) scale(1.15) rotate(6deg)",offset:.2},{transform:"translate(-50%,-50%) scale(1) rotate(-3deg)",offset:.35},{transform:"translate(-50%,-50%) scale(1) rotate(3deg)",opacity:1,offset:.8},{transform:"translate(-50%,-200%) scale(.4)",opacity:0}],
+    {duration:2600,fill:"both"}).onfinish=()=>{d.remove();busy=false};
+}
 function pic(e,size){
-  const box=document.createElement("span"),i=new Image();
+  const box=document.createElement("span"),i=new Image();box.className="stk";
   box.style.cssText="position:fixed;z-index:76;pointer-events:none;left:0;top:0;text-align:center;line-height:1;width:"+size+"px;font-size:"+size*.8+"px";
   i.alt=e;i.style.width="100%";i.onerror=()=>i.replaceWith(e);
   i.src="https://fonts.gstatic.com/s/e/notoemoji/latest/"+[...e].map(c=>c.codePointAt(0).toString(16)).join("_")+"/512.webp";
@@ -2195,7 +2212,8 @@ new MutationObserver(records=>{
     const bub=n.querySelector(".bub");if(!bub||bub.classList.contains("del"))return;
     const text=[...bub.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(" ");
     const hit=WORDS.find(([,re])=>re.test(text));
-    if(hit)show(hit[0]);
+    if(hit)return show(hit[0]);
+    for(const [icon,re] of APPS){const m=text.match(re);if(m){showApp(icon,m[2]);break}}
   }));
 }).observe(list,{childList:true});
 </script>
