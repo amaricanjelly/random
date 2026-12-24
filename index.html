@@ -2614,6 +2614,8 @@ onAuthStateChanged(getAuth(getApp()),u=>{
 #nidStrip{flex:none;width:100%;padding:8px 12px;font-size:12.5px;font-weight:800;background:var(--brand-soft);color:var(--brand2);border-bottom:1px solid var(--brand)}
 :root[data-theme="dark"] #nidStrip{color:var(--brand)}
 #nidBox{z-index:82}#nidBox img{width:100%;border-radius:12px}
+.nid-cam{position:relative}.nid-cam video{display:block;width:100%;border-radius:12px;background:#000}
+.nid-cam i{position:absolute;inset:8%;border:3px dashed #fff;border-radius:12px;pointer-events:none}.nid-cam img:not([hidden])~i{display:none}
 </style>
 <script type="module" id="ARA-NID">
 import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -2632,12 +2634,14 @@ if(intro)intro.textContent="Get matched for a private 1-on-1 chat in seconds. Sa
 
 let me,trusted=false,status="",loaded=false,partnerTrusted=false;
 
+let cam=null,camRun=0;
+function stopCam(){camRun++;cam?.getTracks().forEach(t=>t.stop());cam=null}
 function sheet(title){
-  $("nidBox")?.remove();
+  stopCam();$("nidBox")?.remove();
   const o=el("div","",document.body,"ov");o.id="nidBox";
   const c=el("div","",o,"box");el("h2",title,c);return c;
 }
-const closeSheet=()=>$("nidBox")?.remove();
+const closeSheet=()=>{stopCam();$("nidBox")?.remove()};
 
 /* ---------- highlight until verified ---------- */
 const card=el("div"),strip=el("button");
@@ -2659,35 +2663,61 @@ function render(){
   strip.disabled=wait;
 }
 
-/* ---------- user sends NID ---------- */
-async function shrink(file){
-  const im=await createImageBitmap(file),cv=document.createElement("canvas");
-  let max=1200,data;
-  do{
-    const k=Math.min(1,max/Math.max(im.width,im.height));cv.width=im.width*k;cv.height=im.height*k;
-    cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);data=cv.toDataURL("image/jpeg",.75);max*=.8;
-  }while(data.length>650000&&max>400);
-  return data;
-}
+/* ---------- user sends NID: live camera, front + back ---------- */
 function openVerify(){
   if(!me||trusted||status==="pending")return;
   const c=sheet("NID verification (optional)");
-  el("p","NID-র সামনের দিকের পরিষ্কার ছবি দিন। ছবি, নাম ও জন্মতারিখ দেখা যেতে হবে। NID নম্বর ঢেকে দিতে পারেন।",c);
-  el("p","শুধু admin ছবিটি দেখবে। Approve বা reject করার পর ছবি database থেকে মুছে ফেলা হবে।",c,"mut");
-  const file=el("input","",c,"inp");file.type="file";file.accept="image/*";file.setAttribute("aria-label","NID photo");
-  const lab=el("label","",c),ok=el("input","",lab);ok.type="checkbox";lab.append(" এটা আমার নিজের NID, আমার বয়স ১৮+, admin ছবিটি দেখতে পারবে।");
+  el("p","ক্যামেরা দিয়ে আপনার আসল NID-র সামনের আর পিছনের দিকের ছবি তুলুন। পিছনের দিকে ঠিকানা থাকে, সেটাও admin দেখতে পাবে।",c);
+  el("p","শুধু admin ছবি দেখবে। Approve বা reject করার পর ছবি database থেকে মুছে ফেলা হবে।",c,"mut");
+  const lab=el("label","",c),ok=el("input","",lab);ok.type="checkbox";lab.append(" এটা আমার নিজের NID, আমার বয়স ১৮+, admin ছবি দেখতে পারবে।");
   const msg=el("p","",c,"mut");msg.setAttribute("role","alert");
-  const send=btn(c,"Send for review",async()=>{
-    if(!file.files[0])return msg.textContent="আগে NID-র ছবি বেছে নিন।";
-    if(!ok.checked)return msg.textContent="আগে বক্সে টিক দিন।";
-    send.disabled=true;msg.textContent="Sending…";
-    try{
-      const img=await shrink(file.files[0]);
-      await update(ref(db),{["nidReview/"+me]:{img,ts:Date.now()},["nidStatus/"+me]:"pending"});
-      msg.textContent="পাঠানো হয়েছে। Admin দেখার পর badge পাবেন।";send.remove();
-    }catch(e){send.disabled=false;msg.textContent="পাঠানো যায়নি: "+why(e)}
-  });
+  btn(c,"📷 Open camera",()=>ok.checked?capture():msg.textContent="আগে বক্সে টিক দিন।");
   btn(c,"Close",closeSheet,"ghost");
+}
+async function capture(){
+  const c=sheet("Take NID photos"),run=camRun,shots={};
+  const title=el("b","",c),wrap=el("div","",c,"nid-cam"),video=el("video","",wrap),shot=el("img","",wrap);
+  el("i","",wrap);video.muted=true;video.playsInline=true;shot.alt="Captured NID";
+  const msg=el("p","Camera opening…",c,"mut");msg.setAttribute("role","alert");
+  const row=el("div","",c,"row2");
+  btn(c,"Cancel",closeSheet,"ghost");
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(run!==camRun)return st.getTracks().forEach(t=>t.stop());
+    cam=st;video.srcObject=st;await video.play();
+  }catch(e){
+    if(run===camRun)msg.textContent=e.name==="NotAllowedError"?"Camera permission দিন, তারপর আবার চেষ্টা করুন।":"Camera খোলা যায়নি: "+e.name;
+    return;
+  }
+  const grab=()=>{
+    const cv=document.createElement("canvas");let max=1100,q=.8,data;
+    do{
+      const k=Math.min(1,max/Math.max(video.videoWidth,video.videoHeight));cv.width=video.videoWidth*k;cv.height=video.videoHeight*k;
+      cv.getContext("2d").drawImage(video,0,0,cv.width,cv.height);data=cv.toDataURL("image/jpeg",q);max*=.85;q-=.05;
+    }while(data.length>390000&&max>400);
+    return data;
+  };
+  const step=side=>{
+    title.textContent=side==="front"?"১/২: NID-র সামনের দিক":"২/২: NID-র পিছনের দিক";
+    msg.textContent="কার্ডটি বক্সের ভিতরে রাখুন। আলো ভালো রাখুন, লেখা যেন পড়া যায়।";
+    video.hidden=false;shot.hidden=true;row.textContent="";
+    btn(row,"Capture",()=>{
+      if(!video.videoWidth)return;
+      shot.src=grab();video.hidden=true;shot.hidden=false;row.textContent="";
+      msg.textContent="লেখা পরিষ্কার পড়া যাচ্ছে?";
+      btn(row,"Retake",()=>step(side),"ghost");
+      btn(row,side==="front"?"Next: back side":"Send for review",async e=>{
+        shots[side]=shot.src;
+        if(side==="front")return step("back");
+        const b=e.currentTarget;b.disabled=true;msg.textContent="Sending…";
+        try{
+          await update(ref(db),{["nidReview/"+me]:{front:shots.front,back:shots.back,ts:Date.now()},["nidStatus/"+me]:"pending"});
+          stopCam();wrap.remove();row.remove();title.remove();msg.textContent="পাঠানো হয়েছে। Admin দেখার পর badge পাবেন।";
+        }catch(x){b.disabled=false;msg.textContent="পাঠানো যায়নি: "+why(x)}
+      });
+    });
+  };
+  step("front");
 }
 
 /* ---------- admin: review NID, give or remove badge ---------- */
@@ -2719,7 +2749,7 @@ async function admin(){
       const d=el("div","",list,"crd");
       const sid=(await get(R("userInfo/"+u+"/sid"))).val()||"unknown";
       el("b","User ID "+sid,d);el("p",new Date(r.ts).toLocaleString(),d,"mut");
-      if(isImg(r.img)){const i=el("img","",d);i.src=r.img;i.alt="NID photo"}
+      for(const [k,l] of [["front","NID front"],["back","NID back"]])if(isImg(r[k])){el("p",l,d,"mut");const i=el("img","",d);i.src=r[k];i.alt=l}
       const face=(await get(R("facePhotos/"+u))).val();
       if(face&&isImg(face.img)){el("p","Selfie (NID-r mukher sathe milan):",d,"mut");const i=el("img","",d);i.src=face.img;i.alt="Selfie"}
       else el("p","Ei user-er kono selfie nei.",d,"mut");
