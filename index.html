@@ -604,8 +604,8 @@ header .ib{width:42px;height:42px}.logo{font-size:16px}.logo .wm{display:inline}
     <div class="wrap">
       <div class="hero">
         <div class="live"><span class="dot g"></span><span id="wOnl">1 person online now</span></div>
-        <h1>Meet someone <span class="hl">new</span>, right now.</h1>
-        <p>Get matched with a real person in seconds. No sign-up, just a quick selfie check. Just a genuine conversation that disappears when you leave.</p>
+        <h1>Meet a <span class="hl">stranger</span>. Maybe find your person.</h1>
+        <p>Get matched for a private 1-on-1 chat in seconds. Say hi, flirt a little and see if there is a spark. 18+ only. Take a quick selfie check to start, and verify your NID (optional) to earn the Most Trusted badge.</p>
         <div class="cta">
           <button class="btn lg" id="start" disabled>Start random chat <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           <button class="btn ghost lg" id="abB2">About us</button>
@@ -2603,6 +2603,173 @@ onAuthStateChanged(getAuth(getApp()),u=>{
     chip();
   },1500);
 });
+</script>
+<!-- ===== ARA NID Verify + Most Trusted badge (paste just above </body>) ===== -->
+<style>
+.tb{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 10px;border-radius:99px;background:linear-gradient(135deg,#1f9d55,#6ee7a0);color:#052e16;font-size:11px;font-weight:800;white-space:nowrap}
+.nid-card{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:20px;background:var(--surf-s);border:2px solid var(--brand);animation:nidGlow 1.8s ease-in-out infinite}
+.nid-card b{font-size:16px}.nid-card small{color:var(--mute);font-weight:600}
+.nid-card.wait{animation:none;border-style:dashed}
+@keyframes nidGlow{0%,100%{box-shadow:0 0 0 0 var(--glow)}50%{box-shadow:0 0 0 10px transparent,0 0 28px var(--glow)}}
+#nidStrip{flex:none;width:100%;padding:8px 12px;font-size:12.5px;font-weight:800;background:var(--brand-soft);color:var(--brand2);border-bottom:1px solid var(--brand)}
+:root[data-theme="dark"] #nidStrip{color:var(--brand)}
+#nidBox{z-index:82}#nidBox img{width:100%;border-radius:12px}
+</style>
+<script type="module" id="ARA-NID">
+import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,get,update,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const db=getDatabase(getApp()),$=id=>document.getElementById(id),R=p=>ref(db,p);
+const el=(t,x,p,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;if(p)p.appendChild(e);return e};
+const btn=(p,t,fn,c)=>{const b=el("button",t,p,"btn"+(c?" "+c:""));b.type="button";b.onclick=fn;return b};
+const isImg=s=>String(s).startsWith("data:image/jpeg;base64,");
+const why=e=>/permission/i.test(e.code||e.message)?"Permission denied. Firebase Rules check korun.":(e.code||e.message);
+
+/* ---------- new hero text ---------- */
+const h1=document.querySelector(".hero h1"),intro=document.querySelector(".hero p");
+if(h1)h1.innerHTML='Meet a <span class="hl">stranger</span>. Maybe find your person.';
+if(intro)intro.textContent="Get matched for a private 1-on-1 chat in seconds. Say hi, flirt a little and see if there is a spark. 18+ only. Take a quick selfie check to start, and verify your NID (optional) to earn the Most Trusted badge.";
+
+let me,trusted=false,status="",loaded=false,partnerTrusted=false;
+
+function sheet(title){
+  $("nidBox")?.remove();
+  const o=el("div","",document.body,"ov");o.id="nidBox";
+  const c=el("div","",o,"box");el("h2",title,c);return c;
+}
+const closeSheet=()=>$("nidBox")?.remove();
+
+/* ---------- highlight until verified ---------- */
+const card=el("div"),strip=el("button");
+card.id="nidCard";strip.id="nidStrip";strip.type="button";strip.onclick=()=>openVerify();
+const cta=document.querySelector(".hero .cta");
+if(cta)cta.before(card);
+document.querySelector(".shell .bar")?.after(strip);
+function render(){
+  card.textContent="";card.className="";
+  card.hidden=!loaded;strip.hidden=!loaded||trusted;
+  if(!loaded)return;
+  if(trusted){el("span","🛡️ You are Most Trusted",card,"tb");return}
+  const wait=status==="pending";
+  card.className="nid-card"+(wait?" wait":"");
+  el("b",wait?"⏳ Your NID is under review":"🛡️ Become a Most Trusted user",card);
+  el("small",status==="rejected"?"Your last NID was not accepted. Please send a clear photo.":wait?"The badge appears after the admin approves it.":"NID verification is optional. Verified users get the Most Trusted badge.",card);
+  if(!wait)btn(card,"Verify NID",openVerify,"sm");
+  strip.textContent=wait?"⏳ NID under review":"🛡️ Verify your NID to get the Most Trusted badge";
+  strip.disabled=wait;
+}
+
+/* ---------- user sends NID ---------- */
+async function shrink(file){
+  const im=await createImageBitmap(file),cv=document.createElement("canvas");
+  let max=1200,data;
+  do{
+    const k=Math.min(1,max/Math.max(im.width,im.height));cv.width=im.width*k;cv.height=im.height*k;
+    cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);data=cv.toDataURL("image/jpeg",.75);max*=.8;
+  }while(data.length>650000&&max>400);
+  return data;
+}
+function openVerify(){
+  if(!me||trusted||status==="pending")return;
+  const c=sheet("NID verification (optional)");
+  el("p","NID-র সামনের দিকের পরিষ্কার ছবি দিন। ছবি, নাম ও জন্মতারিখ দেখা যেতে হবে। NID নম্বর ঢেকে দিতে পারেন।",c);
+  el("p","শুধু admin ছবিটি দেখবে। Approve বা reject করার পর ছবি database থেকে মুছে ফেলা হবে।",c,"mut");
+  const file=el("input","",c,"inp");file.type="file";file.accept="image/*";file.setAttribute("aria-label","NID photo");
+  const lab=el("label","",c),ok=el("input","",lab);ok.type="checkbox";lab.append(" এটা আমার নিজের NID, আমার বয়স ১৮+, admin ছবিটি দেখতে পারবে।");
+  const msg=el("p","",c,"mut");msg.setAttribute("role","alert");
+  const send=btn(c,"Send for review",async()=>{
+    if(!file.files[0])return msg.textContent="আগে NID-র ছবি বেছে নিন।";
+    if(!ok.checked)return msg.textContent="আগে বক্সে টিক দিন।";
+    send.disabled=true;msg.textContent="Sending…";
+    try{
+      const img=await shrink(file.files[0]);
+      await update(ref(db),{["nidReview/"+me]:{img,ts:Date.now()},["nidStatus/"+me]:"pending"});
+      msg.textContent="পাঠানো হয়েছে। Admin দেখার পর badge পাবেন।";send.remove();
+    }catch(e){send.disabled=false;msg.textContent="পাঠানো যায়নি: "+why(e)}
+  });
+  btn(c,"Close",closeSheet,"ghost");
+}
+
+/* ---------- admin: review NID, give or remove badge ---------- */
+async function admin(){
+  const c=sheet("NID and Most Trusted badge");
+
+  const give=el("div","",c,"crd");el("b","Badge for a user without NID (free)",give);
+  const q=el("input","",give,"inp");q.placeholder="User-er 6-digit ID";q.inputMode="numeric";q.maxLength=6;q.setAttribute("aria-label","6-digit ID");
+  const out=el("p","",give,"mut"),row=el("div","",give,"row2");
+  const act=give_=>async()=>{
+    try{
+      const id=q.value.trim();
+      const u=/^\d{6}$/.test(id)&&(await get(R("ids/"+id))).val();
+      if(!u)return out.textContent="Ei ID-te kono user nei.";
+      if(!confirm((give_?"Badge deben":"Badge soraben")+": ID "+id+"?"))return;
+      await update(ref(db),give_?{["trusted/"+u]:{by:"admin",ts:Date.now()},["nidReview/"+u]:null,["nidStatus/"+u]:null}:{["trusted/"+u]:null});
+      out.textContent=give_?"Badge deya hoyeche.":"Badge sorano hoyeche.";
+    }catch(e){out.textContent=why(e)}
+  };
+  btn(row,"Give badge",act(true),"sm");btn(row,"Remove badge",act(false),"sm ghost");
+
+  el("h3","Pending NID",c);
+  const list=el("div","",c,"box");
+  btn(c,"Close",closeSheet,"ghost");
+  try{
+    const all=Object.entries((await get(R("nidReview"))).val()||{});
+    if(!all.length)el("p","Kono NID waiting e nei.",list,"mut");
+    for(const [u,r] of all){
+      const d=el("div","",list,"crd");
+      const sid=(await get(R("userInfo/"+u+"/sid"))).val()||"unknown";
+      el("b","User ID "+sid,d);el("p",new Date(r.ts).toLocaleString(),d,"mut");
+      if(isImg(r.img)){const i=el("img","",d);i.src=r.img;i.alt="NID photo"}
+      const face=(await get(R("facePhotos/"+u))).val();
+      if(face&&isImg(face.img)){el("p","Selfie (NID-r mukher sathe milan):",d,"mut");const i=el("img","",d);i.src=face.img;i.alt="Selfie"}
+      else el("p","Ei user-er kono selfie nei.",d,"mut");
+      const rw=el("div","",d,"row2");
+      const decide=async(ok,question)=>{
+        if(!confirm(question))return;
+        try{
+          await update(ref(db),{["nidReview/"+u]:null,["nidStatus/"+u]:ok?null:"rejected",...(ok?{["trusted/"+u]:{by:"nid",ts:Date.now()}}:{})});
+          d.remove();
+        }catch(e){alert(why(e))}
+      };
+      btn(rw,"Approve",()=>decide(true,"Mukh mile geche ebong boyosh 18+?"),"sm");
+      btn(rw,"Reject",()=>decide(false,"Reject korben?"),"sm ghost");
+    }
+  }catch(e){el("p",why(e),list,"mut")}
+}
+/* add a button inside your existing admin panel */
+new MutationObserver(()=>{
+  const top=$("ad")?.querySelector(".row2");
+  if(top&&!top.querySelector("[data-nid]"))btn(top,"NID / Trusted",admin,"sm ghost").dataset.nid=1;
+}).observe(document.body,{childList:true});
+
+/* ---------- badge in profile and chat ---------- */
+$("pfB").addEventListener("click",()=>{
+  if(trusted)el("span","🛡️ Most Trusted",$("mc"),"tb");
+  else if(status!=="pending")btn($("mc"),"🛡️ Verify NID (optional)",()=>{$("modal").classList.remove("on");openVerify()});
+});
+function partnerBadge(){
+  $("ptb")?.remove();
+  if(partnerTrusted)el("span","🛡️ Most Trusted",$("pbadges").parentElement,"tb").id="ptb";
+}
+
+if(!new URLSearchParams(location.search).get("v"))onAuthStateChanged(getAuth(getApp()),u=>{
+  if(!u||me)return;me=u.uid;
+  onValue(R("trusted/"+me),s=>{trusted=s.exists();loaded=true;render()},()=>{loaded=true;render()});
+  onValue(R("nidStatus/"+me),s=>{status=s.val()||"";render()},e=>console.warn("nid rules?",e.code));
+  let cid="",off=null;
+  setInterval(async()=>{
+    const c=sessionStorage.getItem("wcid")||"";
+    if(c===cid)return;
+    cid=c;off?.();off=null;partnerTrusted=false;partnerBadge();
+    if(!c)return;
+    try{
+      const p=Object.keys((await get(R("activeChats/"+c+"/members"))).val()||{}).find(k=>k!==me);
+      if(!p||c!==cid)return;
+      off=onValue(R("trusted/"+p),s=>{partnerTrusted=s.exists();partnerBadge()},e=>console.warn(e.code));
+    }catch(e){console.warn(e);cid=""}
+  },800);
+});
+render();
 </script>
 </body>
 </html>
